@@ -230,7 +230,7 @@ function deBackendAGrupo(g: GrupoEntrada): Grupo {
 }
 
 export function BibliotecaProvider({ children }: { children: ReactNode }) {
-  const inicial = useMemo(leer, []);
+  const [inicial] = useState(leer);
   const [entradas, setEntradas] = useState<Entrada[]>(inicial.entradas);
   const [grupos, setGrupos] = useState<Grupo[]>(inicial.grupos);
   const [perfil, setPerfilEstado] = useState<Perfil>(inicial.perfil);
@@ -479,10 +479,15 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
     const c = `${medio}:${tenraiId}`;
     const datos = datosCatalogo ?? {};
     const entradaLocal = entradas.find(e => e.medio === medio && String(e.id) === tenraiId);
-    const images = (datos as any)?.images;
-    const img = images?.jpg?.large_image_url || images?.jpg?.image_url || (datos as any)?.img || entradaLocal?.img || "";
-    const titulo = (datos as any)?.title || entradaLocal?.titulo || "";
-    const tipo = (datos as any)?.type || entradaLocal?.tipo || "";
+    const d = datos as {
+      images?: { jpg?: { large_image_url?: string; image_url?: string } };
+      img?: string;
+      title?: string;
+      type?: string;
+    };
+    const img = d.images?.jpg?.large_image_url || d.images?.jpg?.image_url || d.img || entradaLocal?.img || "";
+    const titulo = d.title || entradaLocal?.titulo || "";
+    const tipo = d.type || entradaLocal?.tipo || "";
 
     setGrupos(prev => prev.map(g => ({
       ...g,

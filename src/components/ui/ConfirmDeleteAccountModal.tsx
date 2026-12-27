@@ -8,8 +8,13 @@ interface ConfirmDeleteModalProps {
   textoConfirmacion: string;
   textoBoton?: string;
   onClose: () => void;
-  onConfirm: () => void;
+  /** Recibe la contraseña escrita (cadena vacía si no se pidió) */
+  onConfirm: (password: string) => void;
   loading?: boolean;
+  /** Pide además la contraseña actual (cuentas con contraseña) */
+  pedirPassword?: boolean;
+  /** Error devuelto por la API, se muestra dentro del modal */
+  error?: string | null;
 }
 
 export default function ConfirmDeleteModal({
@@ -21,15 +26,20 @@ export default function ConfirmDeleteModal({
   onClose,
   onConfirm,
   loading = false,
+  pedirPassword = false,
+  error = null,
 }: ConfirmDeleteModalProps) {
   const [input, setInput] = useState("");
+  const [password, setPassword] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const coincide = input === textoConfirmacion;
+  const listo = coincide && (!pedirPassword || password.length > 0);
 
   useEffect(() => {
     if (open) {
       setInput("");
+      setPassword("");
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [open]);
@@ -101,6 +111,26 @@ export default function ConfirmDeleteModal({
           />
         </div>
 
+        {pedirPassword && (
+          <div className="mb-5">
+            <label htmlFor="confirm-delete-password" className="block text-xs text-[#8b82a8] mb-3">
+              Escribe tu contraseña actual:
+            </label>
+            <input
+              id="confirm-delete-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className="w-full h-10 bg-[#0d0b16] border border-[#2a2140] focus:border-[#946ed9] rounded-xl px-3 text-sm text-[#f0eefa] focus:outline-none transition-colors"
+            />
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="mb-5 text-xs text-red-400">{error}</p>
+        )}
+
         {/* Botones */}
         <div className="flex gap-3 justify-end">
           <button
@@ -111,8 +141,8 @@ export default function ConfirmDeleteModal({
             Cancelar
           </button>
           <button
-            onClick={onConfirm}
-            disabled={!coincide || loading}
+            onClick={() => onConfirm(password)}
+            disabled={!listo || loading}
             className="h-10 px-4 rounded-xl text-sm font-semibold text-white disabled:opacity-40 transition-opacity hover:opacity-90"
             style={{ background: "linear-gradient(135deg, #dc2626, #b91c1c)" }}
           >

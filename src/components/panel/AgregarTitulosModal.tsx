@@ -65,7 +65,7 @@ export default function AgregarTitulosModal({
       setCargando(false);
     }, 500);
     return () => clearTimeout(t);
-  }, [busqueda, medioBusqueda, fuente]);
+  }, [busqueda, medioBusqueda, fuente, preferencias.sfw]);
 
   if (!isOpen) return null;
 

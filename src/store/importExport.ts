@@ -464,7 +464,7 @@ export class ImportManager {
           });
           grupoBackendId = grupoCreado.id;
           this.emitir(`Grupo "${grupo.titulo}" creado en el servidor`, "exito");
-        } catch (err) {
+        } catch {
           this.emitir(
             `Grupo "${grupo.titulo}" guardado localmente (error al sincronizar)`,
             "error",

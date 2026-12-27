@@ -13,32 +13,10 @@ import {
 } from "../../api/authService";
 import { PasswordField } from "../../components/ui/FormFields";
 import ConfirmDeleteModal from "../../components/ui/ConfirmDeleteAccountModal";
+import { extraerMensajeError } from "../../api/errores";
 import { exportarJSON, exportarTXT, parsearArchivo, ImportManager, type ImportResultado } from "../../store/importExport";
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
-
-type NestError = {
-  response?: {
-    data?: {
-      mensaje?: string;
-      message?: string | string[];
-      error?: string;
-      statusCode?: number;
-    };
-  };
-};
-
-function extraerMensajeError(err: unknown, fallback: string): string {
-  const e = err as NestError;
-  const data = e?.response?.data;
-  if (!data) return fallback;
-  if (data.mensaje) return data.mensaje;
-  if (data.message) {
-    const msg = Array.isArray(data.message) ? data.message.join(". ") : data.message;
-    return msg || fallback;
-  }
-  return fallback;
-}
 
 function evaluarFortaleza(pw: string): { largo: boolean; mayuscula: boolean; minuscula: boolean; digito: boolean } {
   return {
@@ -139,11 +117,12 @@ export default function ConfiguracionPage() {
   const [eliminando, setEliminando] = useState(false);
   const [msgEliminar, setMsgEliminar] = useState<{ texto: string; tipo: "exito" | "error" } | null>(null);
 
-  async function handleEliminarCuenta() {
+  async function handleEliminarCuenta(password: string) {
     setEliminando(true);
     setMsgEliminar(null);
     try {
-      const res = await eliminarCuenta(perfil.nombre);
+      // Las cuentas con contraseña deben confirmarla; las solo-OAuth necesitan un login reciente
+      const res = await eliminarCuenta(perfil.nombre, esOAuth ? undefined : password);
       if (res.ok) {
         setModalEliminar(false);
         await logout();
@@ -687,6 +666,8 @@ export default function ConfiguracionPage() {
         onClose={() => { setModalEliminar(false); setMsgEliminar(null); }}
         onConfirm={handleEliminarCuenta}
         loading={eliminando}
+        pedirPassword={!esOAuth}
+        error={msgEliminar?.tipo === "error" ? msgEliminar.texto : null}
       />
     </div>
   );

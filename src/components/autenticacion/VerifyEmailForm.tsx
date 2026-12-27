@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { verificarEmail, confirmarCambioCorreo } from "../../api/authService";
+import { extraerMensajeError } from "../../api/errores";
 
 export default function VerifyEmailForm() {
   const [searchParams] = useSearchParams();
@@ -29,8 +30,7 @@ export default function VerifyEmailForm() {
         .catch(err => {
           setEstado("error");
           setMensaje(
-            err?.response?.data?.mensaje ||
-            "El enlace expiró o es inválido. Solicita un nuevo cambio de correo desde configuración."
+            extraerMensajeError(err, "El enlace expiró o es inválido. Solicita un nuevo cambio de correo desde configuración.")
           );
         });
     } else {
@@ -43,8 +43,7 @@ export default function VerifyEmailForm() {
         .catch(err => {
           setEstado("error");
           setMensaje(
-            err?.response?.data?.mensaje ||
-            "El enlace expiró o es inválido. Solicita uno nuevo."
+            extraerMensajeError(err, "El enlace expiró o es inválido. Solicita uno nuevo.")
           );
         });
     }
