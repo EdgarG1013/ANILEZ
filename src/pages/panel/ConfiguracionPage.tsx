@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import { Upload, Download, User, KeyRound, FileJson, FileText, ShieldAlert, Camera, Mail, CheckCircle, AlertCircle, Lock, Trash2, X } from "lucide-react";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
-import api from "../../api/axios";
 import {
   actualizarPerfil as actualizarPerfilApi,
   solicitarCambioCorreo,
@@ -10,6 +9,8 @@ import {
   establecerContrasena,
   obtenerPerfil,
   eliminarCuenta,
+  subirAvatar,
+  actualizarPreferencias,
 } from "../../api/authService";
 import { PasswordField } from "../../components/ui/FormFields";
 import ConfirmDeleteModal from "../../components/ui/ConfirmDeleteAccountModal";
@@ -325,13 +326,9 @@ export default function ConfiguracionPage() {
                 setSubiendoAvatar(true);
                 setMsgAvatar(null);
                 try {
-                  const formData = new FormData();
-                  formData.append("archivo", f);
-                  const res = await api.patch<{ ok: boolean; avatar: string }>("/auth/avatar", formData, {
-                    headers: { "Content-Type": "multipart/form-data" },
-                  });
-                  setPerfil({ avatar: res.data.avatar });
-                  actualizarUsuario({ avatar: res.data.avatar });
+                  const avatar = await subirAvatar(f);
+                  setPerfil({ avatar });
+                  actualizarUsuario({ avatar });
                   mostrar("avatar", "Foto de perfil actualizada.");
                 } catch {
                   mostrar("avatar", "Error al subir la foto de perfil.", "error");
@@ -443,7 +440,7 @@ export default function ConfiguracionPage() {
               const nuevoSfw = !e.target.checked;
               setPreferencias({ sfw: nuevoSfw });
               try {
-                await api.patch("/auth/preferencias", { sfw: nuevoSfw });
+                await actualizarPreferencias(nuevoSfw);
                 mostrar("preferencias", "Preferencias actualizadas.");
               } catch {
                 mostrar("preferencias", "Error al guardar las preferencias.", "error");

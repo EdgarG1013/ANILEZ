@@ -1,23 +1,13 @@
-import { useEffect, useState } from "react";
 import { CalendarClock, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { obtenerProximos, type CatalogoItem } from "../../api/catalogoService";
+import { useProximos } from "../../api/consultas";
 import { TipoBadge } from "./badges";
 
 // ─── Sección: Próximos — próximos estrenos de anime ──────────────────────────
 
 export default function ProximosSection() {
-  const [items, setItems] = useState<CatalogoItem[]>([]);
-  const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    let vivo = true;
-    obtenerProximos()
-      .then(r => vivo && setItems(r))
-      .catch(() => vivo && setItems([]))
-      .finally(() => vivo && setCargando(false));
-    return () => { vivo = false; };
-  }, []);
+  const { data: items = [], isLoading: cargando } = useProximos();
 
   return (
     <section className="mb-14" aria-label="Próximos estrenos">

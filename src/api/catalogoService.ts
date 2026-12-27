@@ -1,4 +1,5 @@
 import api from './axios';
+import type { Respuesta } from './respuesta';
 
 // ─── Servicio de catálogo conectado al backend ──────────────────────────────
 // Reemplaza las llamadas directas a Tenrai/Jikan por llamadas a nuestro backend.
@@ -234,58 +235,58 @@ export async function buscarCatalogo(f: CatalogoFiltros): Promise<CatalogoRespue
   if (f.orden) params.orden = f.orden;
   if (f.sfw === false) params.sfw = 'false';
 
-  const res = await api.get<CatalogoRespuesta>(`/catalogo/${f.medio}`, { params });
-  return res.data;
+  const res = await api.get<Respuesta<CatalogoRespuesta>>(`/catalogo/${f.medio}`, { params });
+  return res.data.data;
 }
 
 /** Detalle completo de un anime */
 export async function obtenerDetalleAnime(id: number): Promise<AnimeDetalle> {
-  const res = await api.get<AnimeDetalle>(`/catalogo/anime/${id}`);
-  return res.data;
+  const res = await api.get<Respuesta<AnimeDetalle>>(`/catalogo/anime/${id}`);
+  return res.data.data;
 }
 
 /** Detalle completo de un manga */
 export async function obtenerDetalleManga(id: number): Promise<MangaDetalle> {
-  const res = await api.get<MangaDetalle>(`/catalogo/manga/${id}`);
-  return res.data;
+  const res = await api.get<Respuesta<MangaDetalle>>(`/catalogo/manga/${id}`);
+  return res.data.data;
 }
 
 /** Hero del carrusel principal */
 export async function obtenerHero(): Promise<HeroItem[]> {
-  const res = await api.get<HeroItem[]>('/catalogo/hero');
-  return res.data;
+  const res = await api.get<Respuesta<HeroItem[]>>('/catalogo/hero');
+  return res.data.data;
 }
 
 /** Anime en temporada */
 export async function obtenerEnTemporada(): Promise<CatalogoItem[]> {
-  const res = await api.get<CatalogoItem[]>('/catalogo/temporada');
-  return res.data;
+  const res = await api.get<Respuesta<CatalogoItem[]>>('/catalogo/temporada');
+  return res.data.data;
 }
 
 /** Top anime */
 export async function obtenerTopAnime(): Promise<PopularItem[]> {
-  const res = await api.get<PopularItem[]>('/catalogo/top-anime');
-  return res.data;
+  const res = await api.get<Respuesta<PopularItem[]>>('/catalogo/top-anime');
+  return res.data.data;
 }
 
 /** Top manga */
 export async function obtenerTopManga(): Promise<PopularItem[]> {
-  const res = await api.get<PopularItem[]>('/catalogo/top-manga');
-  return res.data;
+  const res = await api.get<Respuesta<PopularItem[]>>('/catalogo/top-manga');
+  return res.data.data;
 }
 
 /** Próximos estrenos */
 export async function obtenerProximos(): Promise<CatalogoItem[]> {
-  const res = await api.get<CatalogoItem[]>('/catalogo/proximos');
-  return res.data;
+  const res = await api.get<Respuesta<CatalogoItem[]>>('/catalogo/proximos');
+  return res.data.data;
 }
 
 /** Noticias de la industria */
 export async function obtenerNoticias(cantidad = 5): Promise<Noticia[]> {
-  const res = await api.get<Noticia[]>('/catalogo/noticias', {
+  const res = await api.get<Respuesta<Noticia[]>>('/catalogo/noticias', {
     params: { cantidad },
   });
-  return res.data;
+  return res.data.data;
 }
 
 /** Búsqueda global (anime + manga) */
@@ -293,11 +294,11 @@ export async function buscarGlobal(
   q: string,
   sfw = true,
 ): Promise<{ anime: CatalogoItem[]; manga: CatalogoItem[] }> {
-  const res = await api.get<{ anime: CatalogoItem[]; manga: CatalogoItem[] }>(
+  const res = await api.get<Respuesta<{ anime: CatalogoItem[]; manga: CatalogoItem[] }>>(
     '/catalogo/buscar',
     { params: { q, sfw } },
   );
-  return res.data;
+  return res.data.data;
 }
 
 /** Catálogo por temporada específica */
@@ -307,11 +308,11 @@ export async function buscarPorTemporada(
   pagina = 1,
   sfw = true,
 ): Promise<CatalogoRespuesta> {
-  const res = await api.get<CatalogoRespuesta>(
+  const res = await api.get<Respuesta<CatalogoRespuesta>>(
     `/catalogo/seasons/${anio}/${temporada}`,
     { params: { pagina, sfw } },
   );
-  return res.data;
+  return res.data.data;
 }
 
 /** Info básica de anime/manga (para EstadoPage) */
@@ -319,8 +320,8 @@ export async function obtenerBasico(
   medio: Medio,
   id: number,
 ): Promise<{ id: number; title: string; img: string; total: number | null }> {
-  const res = await api.get<{ id: number; title: string; img: string; total: number | null }>(
+  const res = await api.get<Respuesta<{ id: number; title: string; img: string; total: number | null }>>(
     `/catalogo/${medio}/${id}`,
   );
-  return res.data;
+  return res.data.data;
 }

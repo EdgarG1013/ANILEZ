@@ -1,27 +1,15 @@
-import { useEffect, useState } from "react";
 import MostPopularCarousel from "./MostPopularCarousel";
-import { obtenerTopAnime, obtenerTopManga, type PopularItem } from "../../api/catalogoService";
+import { useTopAnime, useTopManga } from "../../api/consultas";
 
 // ─── Sección: Más populares (anime y manga) ──────────────────────
 
 export default function MostPopularSection() {
-  const [animes, setAnimes] = useState<PopularItem[]>([]);
-  const [mangas, setMangas] = useState<PopularItem[]>([]);
-  const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    let vivo = true;
-    Promise.allSettled([
-      obtenerTopAnime(),
-      obtenerTopManga(),
-    ]).then(([a, m]) => {
-      if (!vivo) return;
-      if (a.status === "fulfilled") setAnimes(a.value);
-      if (m.status === "fulfilled") setMangas(m.value);
-      setCargando(false);
-    });
-    return () => { vivo = false; };
-  }, []);
+  const topAnime = useTopAnime();
+  const topManga = useTopManga();
+  const animes = topAnime.data ?? [];
+  const mangas = topManga.data ?? [];
+  const cargando = topAnime.isLoading || topManga.isLoading;
 
   if (cargando) {
     return (

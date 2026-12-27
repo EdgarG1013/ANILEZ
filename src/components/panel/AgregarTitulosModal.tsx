@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Search, Loader2, Plus, Check, X, Library, Globe } from "lucide-react";
-import { buscarCatalogo, type CatalogoItem, type Medio } from "../../api/catalogoService";
+import type { Medio } from "../../api/catalogoService";
+import { useBusquedaCatalogo, useValorDiferido } from "../../api/consultas";
 import type { Entrada } from "../../store/biblioteca";
 import { useBiblioteca } from "../../store/biblioteca";
 import Select from "../ui/Select";
@@ -30,8 +31,6 @@ export default function AgregarTitulosModal({
   const [fuente, setFuente] = useState<"biblioteca" | "externo">("biblioteca");
   const [busqueda, setBusqueda] = useState("");
   const [medioBusqueda, setMedioBusqueda] = useState<Medio>("anime");
-  const [resultados, setResultados] = useState<CatalogoItem[]>([]);
-  const [cargando, setCargando] = useState(false);
 
   // Reset al abrir
   useEffect(() => {
@@ -39,7 +38,6 @@ export default function AgregarTitulosModal({
       setFuente("biblioteca");
       setBusqueda("");
       setMedioBusqueda("anime");
-      setResultados([]);
     }
   }, [isOpen]);
 
@@ -53,19 +51,15 @@ export default function AgregarTitulosModal({
     return () => window.removeEventListener("keydown", alPresionar);
   }, [isOpen, onClose]);
 
-  // Búsqueda en catálogo externo con debounce
-  useEffect(() => {
-    if (fuente !== "externo" || busqueda.trim().length < 3) { setResultados([]); return; }
-    const t = setTimeout(async () => {
-      setCargando(true);
-      try {
-        const r = await buscarCatalogo({ medio: medioBusqueda, q: busqueda.trim(), pagina: 1, sfw: preferencias.sfw });
-        setResultados(r.items.slice(0, 12));
-      } catch { setResultados([]); }
-      setCargando(false);
-    }, 500);
-    return () => clearTimeout(t);
-  }, [busqueda, medioBusqueda, fuente, preferencias.sfw]);
+  // Búsqueda en catálogo externo con debounce, cacheada con TanStack Query
+  const termino = useValorDiferido(busqueda.trim(), 500);
+  const buscarExterno = isOpen && fuente === "externo" && termino.length >= 3;
+  const consulta = useBusquedaCatalogo(
+    { medio: medioBusqueda, q: termino, pagina: 1, sfw: preferencias.sfw },
+    buscarExterno,
+  );
+  const resultados = buscarExterno ? (consulta.data?.items ?? []).slice(0, 12) : [];
+  const cargando = buscarExterno && consulta.isFetching;
 
   if (!isOpen) return null;
 

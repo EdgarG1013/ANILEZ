@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   TrendingUp, Sparkles, Clock, Film, Radio, Tv, Star, CalendarDays,
   Tag, Snowflake, Flower2, Sun, Leaf, ChevronLeft, ChevronRight,
@@ -114,79 +115,70 @@ export default function BrowsePage() {
 
   const paginaActual = Number(params.get("page") || "1");
 
-  const [items, setItems] = useState<AnimeCardData[]>([]);
-  const [ultima, setUltima] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [retryKey, setRetryKey] = useState(0);
-
   // El género puede venir de la URL como id (genre=22) o como filtro seleccionado.
   const generoSeleccionado = urlGenero && urlGenero !== String(genreId ?? "") ? urlGenero : String(genreId ?? "");
 
   const { icon, bg } = useIcon(tipo, season ?? undefined);
 
-  useEffect(() => {
-    let vivo = true;
-    setCargando(true);
-    setError(null);
+  const q = params.get("q") || "";
 
-    const f = {
-      medio: medioUrl,
-      q: params.get("q") || "",
-      tipo: urlTipo,
-      genero: generoSeleccionado,
-      estado: urlEstado,
-      orden: "",
-      pagina: paginaActual,
-      sfw: true,
-    };
+  // Cacheado con TanStack Query: volver atrás o a una página ya vista no repite la petición,
+  // y mientras carga la página nueva se sigue mostrando la anterior.
+  const consulta = useQuery({
+    queryKey: ["explorar", tipo, medioUrl, genreId, anio, season, urlTipo, generoSeleccionado, urlEstado, paginaActual, q],
+    placeholderData: keepPreviousData,
+    queryFn: () => {
+      const f = {
+        medio: medioUrl,
+        q,
+        tipo: urlTipo,
+        genero: generoSeleccionado,
+        estado: urlEstado,
+        orden: "",
+        pagina: paginaActual,
+        sfw: true,
+      };
 
-    const promesa: Promise<{ items: { id: number; title: string; img: string; type: string; year: number | null; score: number | null }[]; ultimaPagina: number; total: number }> =
-      tipo === "popular-all"
-        ? Promise.all([
-            buscarCatalogo({ medio: "anime", orden: "popularity:asc", pagina: paginaActual }),
-            buscarCatalogo({ medio: "manga", orden: "popularity:asc", pagina: paginaActual }),
-          ]).then(([animeRes, mangaRes]) => {
-            const combined = [
-              ...animeRes.items.map(i => ({ ...i, medio: "anime" as const })),
-              ...mangaRes.items.map(i => ({ ...i, medio: "manga" as const })),
-            ].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-            return {
-              items: combined,
-              ultimaPagina: Math.max(animeRes.ultimaPagina, mangaRes.ultimaPagina),
-              total: animeRes.total + mangaRes.total,
-            };
-          })
-        : tipo === "season-archive" && anio && season
-        ? buscarPorTemporada(anio, season, paginaActual, true)
-        : (() => {
-            switch (tipo) {
-              case "season": return buscarCatalogo({ ...f, estado: "airing", orden: "popularity:asc" });
-              case "upcoming": return buscarCatalogo({ ...f, estado: "upcoming", orden: "popularity:asc" });
-              case "airing": return buscarCatalogo({ ...f, estado: "airing", orden: "score:desc" });
-              case "movies": return buscarCatalogo({ ...f, tipo: "movie", orden: "popularity:asc" });
-              case "ona": return buscarCatalogo({ ...f, tipo: "ona", orden: "popularity:asc" });
-              case "ova": return buscarCatalogo({ ...f, tipo: "ova", orden: "popularity:asc" });
-              case "special": return buscarCatalogo({ ...f, tipo: "special", orden: "popularity:asc" });
-              case "genre": return buscarCatalogo({ ...f, genero: String(genreId ?? ""), orden: "popularity:asc" });
-              default: return buscarCatalogo({ ...f, orden: "popularity:asc" });
-            }
-          })();
+      const promesa: Promise<{ items: { id: number; title: string; img: string; type: string; year: number | null; score: number | null }[]; ultimaPagina: number; total: number }> =
+        tipo === "popular-all"
+          ? Promise.all([
+              buscarCatalogo({ medio: "anime", orden: "popularity:asc", pagina: paginaActual }),
+              buscarCatalogo({ medio: "manga", orden: "popularity:asc", pagina: paginaActual }),
+            ]).then(([animeRes, mangaRes]) => {
+              const combined = [
+                ...animeRes.items.map(i => ({ ...i, medio: "anime" as const })),
+                ...mangaRes.items.map(i => ({ ...i, medio: "manga" as const })),
+              ].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+              return {
+                items: combined,
+                ultimaPagina: Math.max(animeRes.ultimaPagina, mangaRes.ultimaPagina),
+                total: animeRes.total + mangaRes.total,
+              };
+            })
+          : tipo === "season-archive" && anio && season
+          ? buscarPorTemporada(anio, season, paginaActual, true)
+          : (() => {
+              switch (tipo) {
+                case "season": return buscarCatalogo({ ...f, estado: "airing", orden: "popularity:asc" });
+                case "upcoming": return buscarCatalogo({ ...f, estado: "upcoming", orden: "popularity:asc" });
+                case "airing": return buscarCatalogo({ ...f, estado: "airing", orden: "score:desc" });
+                case "movies": return buscarCatalogo({ ...f, tipo: "movie", orden: "popularity:asc" });
+                case "ona": return buscarCatalogo({ ...f, tipo: "ona", orden: "popularity:asc" });
+                case "ova": return buscarCatalogo({ ...f, tipo: "ova", orden: "popularity:asc" });
+                case "special": return buscarCatalogo({ ...f, tipo: "special", orden: "popularity:asc" });
+                case "genre": return buscarCatalogo({ ...f, genero: String(genreId ?? ""), orden: "popularity:asc" });
+                default: return buscarCatalogo({ ...f, orden: "popularity:asc" });
+              }
+            })();
+      return promesa;
+    },
+  });
 
-    promesa
-      .then(r => {
-        if (!vivo) return;
-        setItems(r.items);
-        setUltima(r.ultimaPagina);
-        setTotal(r.total);
-      })
-      .catch(() => vivo && setError("No pudimos cargar el catálogo. Intenta de nuevo."))
-      .finally(() => vivo && setCargando(false));
-
-    return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, medioUrl, genreId, anio, season, urlTipo, urlGenero, urlEstado, paginaActual, params, retryKey]);
+  const items: AnimeCardData[] = consulta.data?.items ?? [];
+  const ultima = consulta.data?.ultimaPagina ?? 1;
+  const total = consulta.data?.total ?? 0;
+  const cargando = consulta.isFetching;
+  const error = consulta.isError ? "No pudimos cargar el catálogo. Intenta de nuevo." : null;
 
   const titulo = buildTitle(tipo, genreId, anio, season);
   const medioLabel = medioUrl === "manga" ? "Manga" : "Anime";
@@ -302,7 +294,7 @@ export default function BrowsePage() {
         {cargando ? "Cargando resultados…" : `${total.toLocaleString("es")} resultados`}
       </p>
 
-      {error && <CatalogoError onReintentar={() => setRetryKey(k => k + 1)} />}
+      {error && <CatalogoError onReintentar={() => consulta.refetch()} />}
 
       {/* Grilla */}
       {cargando ? (

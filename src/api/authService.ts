@@ -1,4 +1,5 @@
 import api from './axios';
+import type { Respuesta } from './respuesta';
 
 export interface UsuarioAuth {
   id: string;
@@ -118,6 +119,21 @@ export interface ActualizarPerfilResponse {
     avatar: string | null;
   };
 }
+
+export const subirAvatar = async (archivo: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append('archivo', archivo);
+  // El Content-Type multipart evita que axios convierta el FormData a JSON;
+  // la cola (requestQueue) lo quita para que el navegador ponga el boundary.
+  const response = await api.patch<Respuesta<{ avatar: string }>>('/auth/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data.data.avatar;
+};
+
+export const actualizarPreferencias = async (sfw: boolean): Promise<void> => {
+  await api.patch('/auth/preferencias', { sfw });
+};
 
 export const actualizarPerfil = async (nombre: string): Promise<ActualizarPerfilResponse> => {
   const response = await api.patch<ActualizarPerfilResponse>('/auth/perfil', { nombre });

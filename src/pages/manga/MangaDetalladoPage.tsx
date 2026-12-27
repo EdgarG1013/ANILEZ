@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Star } from "lucide-react";
-import { obtenerDetalleManga, type MangaDetalle } from "../../api/catalogoService";
+import { useDetalleManga } from "../../api/consultas";
 import MangaHeroBanner from "../../components/anime/MangaHeroBanner";
 import AnimeSynopsis from "../../components/anime/AnimeSynopsis";
 import AnimeCharacters from "../../components/anime/AnimeCharacters";
@@ -23,18 +22,8 @@ export default function MangaDetalladoPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [manga, setManga] = useState<MangaDetalle | null>(null);
-  const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    let vivo = true;
-    setCargando(true);
-    obtenerDetalleManga(Number(id))
-      .then(d => vivo && setManga(d))
-      .catch(() => vivo && setManga(null))
-      .finally(() => vivo && setCargando(false));
-    return () => { vivo = false; };
-  }, [id]);
+  const { data: manga = null, isLoading: cargando } = useDetalleManga(Number(id));
 
   const handleVolver = () => {
     if (window.history.length > 1) navigate(-1);

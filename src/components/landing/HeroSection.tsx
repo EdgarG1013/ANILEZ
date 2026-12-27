@@ -1,22 +1,14 @@
 import { useState, useEffect } from "react";
 import { Star, Play } from "lucide-react";
-import { obtenerHero, type HeroItem } from "../../api/catalogoService";
+import { useHero } from "../../api/consultas";
 
 // ─── Hero — Carrusel principal ────────────────────────────────────────────────
 
 export default function HeroSection() {
-  const [hero, setHero] = useState<HeroItem[]>([]);
   const [slideActual, setSlideActual] = useState(0);
-  const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    let vivo = true;
-    obtenerHero()
-      .then(h => vivo && setHero(h))
-      .catch(() => vivo && setHero([]))
-      .finally(() => vivo && setCargando(false));
-    return () => { vivo = false; };
-  }, []);
+  // Cacheado con TanStack Query (ver api/consultas.ts)
+  const { data: hero = [], isLoading: cargando } = useHero();
 
   // Avanza el carrusel automáticamente cada 6 segundos
   useEffect(() => {
