@@ -7,7 +7,8 @@ import bgAuth from "../../assets/bg-auth.webp";
 // Divide la pantalla en dos paneles:
 //  - Izquierda: collage de fondo + marca ANILEZ + texto descriptivo + features (oculto en móvil)
 //  - Derecha: contenedor del formulario
-// Es responsivo: en móvil la parte de marca no se muestra.
+// En móvil el panel de marca no se muestra y el collage pasa a ser el fondo del formulario,
+// con un velo más denso para que los campos se lean bien.
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -84,7 +85,25 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
       </div>
 
       {/* ── Panel del formulario ── */}
-      <div className="flex-1 flex items-center justify-center p-6">
+      <div className="relative flex-1 flex items-center justify-center p-6 isolate">
+        {/* Fondo solo en móvil: el mismo collage del panel de marca */}
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 lg:hidden"
+          style={{
+            backgroundImage: `url(${bgAuth})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center top",
+          }}
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 lg:hidden"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(10,9,16,0.70) 0%, rgba(10,9,16,0.84) 30%, rgba(10,9,16,0.90) 65%, rgba(10,9,16,0.96) 100%)",
+          }}
+        />
         <div className="w-full max-w-md">{children}</div>
       </div>
     </div>
