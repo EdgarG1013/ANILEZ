@@ -1,5 +1,6 @@
 import axios, { type AxiosAdapter } from 'axios';
 import { encolar } from './requestQueue';
+import { limpiarSesion, obtenerToken } from './sesion';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
@@ -13,7 +14,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = obtenerToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -32,8 +33,7 @@ api.interceptors.response.use(
     const llevabaToken = Boolean(error?.config?.headers?.Authorization);
 
     if (status === 401 && llevabaToken) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('usuario');
+      limpiarSesion();
       if (window.location.pathname.startsWith('/panel')) {
         window.location.replace('/iniciar-sesion?sesion=expirada');
       }

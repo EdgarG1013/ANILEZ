@@ -14,7 +14,7 @@ interface AuthCtx {
   autenticado: boolean;
   cargando: boolean;
 
-  login: (correo: string, password: string) => Promise<void>;
+  login: (correo: string, password: string, recordar: boolean) => Promise<void>;
   register: (nombre: string, correo: string, password: string) => Promise<authService.RegistroResponse>;
   logout: () => Promise<void>;
   cargarPerfil: () => Promise<void>;
@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         preferencias: res.data.preferencias ?? null,
       };
       setUsuario(u);
-      localStorage.setItem('usuario', JSON.stringify(u));
+      authService.guardarUsuarioLocal(u);
     } catch {
       // Token inválido o expirado
       setUsuario(null);
@@ -71,8 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [cargarPerfil]);
 
-  const login = async (correo: string, password: string) => {
-    const res = await authService.iniciarSesion(correo, password);
+  const login = async (correo: string, password: string, recordar: boolean) => {
+    const res = await authService.iniciarSesion(correo, password, recordar);
     setUsuario({ ...res.data.usuario, avatar: bustUrl(res.data.usuario.avatar) });
   };
 
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsuario(prev => {
       if (!prev) return prev;
       const updated = { ...prev, ...p };
-      localStorage.setItem('usuario', JSON.stringify(updated));
+      authService.guardarUsuarioLocal(updated);
       return updated;
     });
   };
