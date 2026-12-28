@@ -7,10 +7,14 @@ import { extraerMensajeError } from "../../api/errores";
 
 // ─── Formulario de inicio de sesión (lógica) ─────────────────────────────────
 
-function validar(identificador: string, contrasena: string) {
+const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validar(correo: string, contrasena: string) {
   const errores: Record<string, string> = {};
-  if (!identificador.trim())
-    errores.identificador = "Este campo es obligatorio.";
+  if (!correo.trim())
+    errores.correo = "Este campo es obligatorio.";
+  else if (!PATRON_CORREO.test(correo.trim()))
+    errores.correo = "Ingresa un correo electrónico válido.";
   if (!contrasena)
     errores.contrasena = "Este campo es obligatorio.";
   else if (contrasena.length < 6)
@@ -24,7 +28,7 @@ export default function LoginForm() {
   // Llega con ?sesion=expirada cuando el token dejó de ser válido (ver interceptor en api/axios.ts)
   const [searchParams] = useSearchParams();
   const sesionExpirada = searchParams.get("sesion") === "expirada";
-  const [identificador, setIdentificador] = useState("");
+  const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [recuerdame, setRecuerdame] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -32,13 +36,14 @@ export default function LoginForm() {
 
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault();
-    const e = validar(identificador, contrasena);
+    const e = validar(correo, contrasena);
     setErrores(e);
     if (Object.keys(e).length > 0) return;
 
     setCargando(true);
     try {
-      await login(identificador, contrasena);
+      // "Recuérdame" decide la duración del token (30 días / 1 día) y dónde se guarda
+      await login(correo.trim(), contrasena, recuerdame);
       navigate("/panel");
     } catch (err: unknown) {
       const msg = extraerMensajeError(err, "Credenciales incorrectas. Intenta de nuevo.");
@@ -76,12 +81,13 @@ export default function LoginForm() {
 
       {/* Campos del formulario */}
       <Field
-        label="Usuario o Email"
-        id="login-id"
-        placeholder="tu_usuario o correo@ejemplo.com"
-        value={identificador}
-        onChange={setIdentificador}
-        error={errores.identificador}
+        label="Email"
+        id="login-correo"
+        type="email"
+        placeholder="correo@ejemplo.com"
+        value={correo}
+        onChange={setCorreo}
+        error={errores.correo}
       />
 
       <PasswordField

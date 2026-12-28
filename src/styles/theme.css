@@ -203,3 +203,14 @@
 .select-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: #946ed9;
 }
+
+/* ─── Carruseles táctiles: se desplazan con el dedo, sin barra visible ─────── */
+
+.sin-scrollbar {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sin-scrollbar::-webkit-scrollbar {
+  display: none;
+}

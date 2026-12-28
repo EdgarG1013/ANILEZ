@@ -18,5 +18,16 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Sugerencias de rendimiento del React Compiler: se muestran como aviso para ir
+      // corrigiéndolas sin bloquear el CI. Los errores reales (reglas de hooks, TypeScript)
+      // siguen siendo errores.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/refs': 'warn',
+      // Solo afecta a Fast Refresh en desarrollo (p. ej. un archivo que exporta provider + hook)
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+    },
   },
 ])

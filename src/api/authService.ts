@@ -1,5 +1,6 @@
 import api from './axios';
 import type { Respuesta } from './respuesta';
+import * as sesion from './sesion';
 
 export interface UsuarioAuth {
   id: string;
@@ -69,16 +70,21 @@ export const registrar = async (
   return response.data;
 };
 
+/**
+ * `recordar` ("Recuérdame"): si es true la API emite un token de 30 días y se guarda en
+ * localStorage; si es false, uno de 1 día en sessionStorage (se borra al cerrar el navegador).
+ */
 export const iniciarSesion = async (
   correo: string,
   password: string,
+  recordar: boolean,
 ): Promise<AuthResponse> => {
   const response = await api.post<AuthResponse>('/auth/iniciar-sesion', {
     correo,
     password,
+    recordar,
   });
-  localStorage.setItem('token', response.data.data.token);
-  localStorage.setItem('usuario', JSON.stringify(response.data.data.usuario));
+  sesion.guardarSesion(response.data.data.token, response.data.data.usuario, recordar);
   return response.data;
 };
 
@@ -91,8 +97,7 @@ export const verificarEmail = async (token: string): Promise<MensajeResponse> =>
 
 export const cerrarSesion = async (): Promise<MensajeResponse> => {
   const response = await api.post<MensajeResponse>('/auth/cerrar-sesion');
-  localStorage.removeItem('token');
-  localStorage.removeItem('usuario');
+  sesion.limpiarSesion();
   return response.data;
 };
 
@@ -170,10 +175,10 @@ export const confirmarCambioCorreo = async (token: string): Promise<ConfirmarCam
   const response = await api.post<ConfirmarCambioCorreoResponse>('/auth/confirmar-cambio-correo', {
     token,
   });
-  // Actualizar token y usuario en localStorage
+  // Token nuevo (el correo cambió); se conserva el almacén de la sesión actual
   if (response.data.data) {
-    localStorage.setItem('token', response.data.data.token);
-    localStorage.setItem('usuario', JSON.stringify(response.data.data.usuario));
+    sesion.actualizarToken(response.data.data.token);
+    sesion.guardarUsuario({ ...sesion.obtenerUsuarioGuardado<UsuarioAuth>(), ...response.data.data.usuario });
   }
   return response.data;
 };
@@ -189,7 +194,7 @@ export const cambiarContrasena = async (contrasenaActual: string, nuevaContrasen
   });
   // Cambiar la contraseña invalida todas las sesiones; el backend devuelve un token nuevo para esta
   if (response.data.data?.token) {
-    localStorage.setItem('token', response.data.data.token);
+    sesion.actualizarToken(response.data.data.token);
   }
   return response.data;
 };
@@ -238,7 +243,8 @@ export const getOAuthRedirectUrl = (provider: 'google' | 'discord'): string => {
 // Canjea el código de un solo uso que llega en /auth/callback#codigo=... por la sesión
 export const intercambiarCodigoOAuth = async (codigo: string): Promise<AuthResponse> => {
   const response = await api.post<AuthResponse>('/auth/oauth/intercambiar', { codigo });
-  guardarSesion(response.data.data.token, response.data.data.usuario);
+  // Google/Discord no tienen casilla "Recuérdame": la sesión queda recordada (la API emite 30 días)
+  sesion.guardarSesion(response.data.data.token, response.data.data.usuario, true);
   return response.data;
 };
 
@@ -262,26 +268,8 @@ export const eliminarCuenta = async (nombre: string, password?: string): Promise
 // UTILIDADES LOCALES
 // ============================================================
 
-export const guardarSesion = (token: string, usuario: UsuarioAuth) => {
-  localStorage.setItem('token', token);
-  localStorage.setItem('usuario', JSON.stringify(usuario));
-};
-
-export const obtenerToken = (): string | null => {
-  return localStorage.getItem('token');
-};
-
-export const obtenerUsuarioLocal = (): UsuarioAuth | null => {
-  const raw = localStorage.getItem('usuario');
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as UsuarioAuth;
-  } catch {
-    return null;
-  }
-};
-
-export const limpiarSesion = () => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('usuario');
-};
+// El almacenamiento de la sesión vive en ./sesion.ts (localStorage o sessionStorage según "Recuérdame")
+export const obtenerToken = sesion.obtenerToken;
+export const obtenerUsuarioLocal = () => sesion.obtenerUsuarioGuardado<UsuarioAuth>();
+export const guardarUsuarioLocal = sesion.guardarUsuario;
+export const limpiarSesion = sesion.limpiarSesion;
