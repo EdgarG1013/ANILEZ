@@ -1,4 +1,5 @@
 import api from './axios';
+import type { Respuesta } from './respuesta';
 
 export interface UsuarioAuth {
   id: string;
@@ -23,6 +24,15 @@ export interface AuthResponse {
 export interface MensajeResponse {
   ok: boolean;
   mensaje: string;
+}
+
+// El registro ya no inicia sesión: hay que verificar el correo y luego entrar
+export interface RegistroResponse {
+  ok: boolean;
+  mensaje: string;
+  data: {
+    usuario: Pick<UsuarioAuth, 'id' | 'nombre' | 'correo'>;
+  };
 }
 
 export interface PerfilResponse {
@@ -50,14 +60,12 @@ export const registrar = async (
   nombre: string,
   correo: string,
   password: string,
-): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>('/auth/registrar', {
+): Promise<RegistroResponse> => {
+  const response = await api.post<RegistroResponse>('/auth/registrar', {
     nombre,
     correo,
     password,
   });
-  localStorage.setItem('token', response.data.data.token);
-  localStorage.setItem('usuario', JSON.stringify(response.data.data.usuario));
   return response.data;
 };
 
@@ -112,6 +120,21 @@ export interface ActualizarPerfilResponse {
   };
 }
 
+export const subirAvatar = async (archivo: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append('archivo', archivo);
+  // El Content-Type multipart evita que axios convierta el FormData a JSON;
+  // la cola (requestQueue) lo quita para que el navegador ponga el boundary.
+  const response = await api.patch<Respuesta<{ avatar: string }>>('/auth/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data.data.avatar;
+};
+
+export const actualizarPreferencias = async (sfw: boolean): Promise<void> => {
+  await api.patch('/auth/preferencias', { sfw });
+};
+
 export const actualizarPerfil = async (nombre: string): Promise<ActualizarPerfilResponse> => {
   const response = await api.patch<ActualizarPerfilResponse>('/auth/perfil', { nombre });
   return response.data;
@@ -160,10 +183,14 @@ export const confirmarCambioCorreo = async (token: string): Promise<ConfirmarCam
 // ============================================================
 
 export const cambiarContrasena = async (contrasenaActual: string, nuevaContrasena: string): Promise<MensajeResponse> => {
-  const response = await api.post<MensajeResponse>('/auth/cambiar-contrasena', {
+  const response = await api.post<MensajeResponse & { data?: { token: string } }>('/auth/cambiar-contrasena', {
     contrasenaActual,
     nuevaContrasena,
   });
+  // Cambiar la contraseña invalida todas las sesiones; el backend devuelve un token nuevo para esta
+  if (response.data.data?.token) {
+    localStorage.setItem('token', response.data.data.token);
+  }
   return response.data;
 };
 
@@ -208,6 +235,13 @@ export const getOAuthRedirectUrl = (provider: 'google' | 'discord'): string => {
   return `${backendUrl}/auth/${provider}`;
 };
 
+// Canjea el código de un solo uso que llega en /auth/callback#codigo=... por la sesión
+export const intercambiarCodigoOAuth = async (codigo: string): Promise<AuthResponse> => {
+  const response = await api.post<AuthResponse>('/auth/oauth/intercambiar', { codigo });
+  guardarSesion(response.data.data.token, response.data.data.usuario);
+  return response.data;
+};
+
 // ============================================================
 // ELIMINAR CUENTA
 // ============================================================
@@ -217,8 +251,10 @@ export interface EliminarCuentaResponse {
   mensaje: string;
 }
 
-export const eliminarCuenta = async (nombre: string): Promise<EliminarCuentaResponse> => {
-  const response = await api.delete<EliminarCuentaResponse>('/auth/cuenta', { data: { nombre } });
+export const eliminarCuenta = async (nombre: string, password?: string): Promise<EliminarCuentaResponse> => {
+  const response = await api.delete<EliminarCuentaResponse>('/auth/cuenta', {
+    data: password ? { nombre, password } : { nombre },
+  });
   return response.data;
 };
 

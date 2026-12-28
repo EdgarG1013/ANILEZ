@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import { Upload, Download, User, KeyRound, FileJson, FileText, ShieldAlert, Camera, Mail, CheckCircle, AlertCircle, Lock, Trash2, X } from "lucide-react";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
-import api from "../../api/axios";
 import {
   actualizarPerfil as actualizarPerfilApi,
   solicitarCambioCorreo,
@@ -10,35 +9,15 @@ import {
   establecerContrasena,
   obtenerPerfil,
   eliminarCuenta,
+  subirAvatar,
+  actualizarPreferencias,
 } from "../../api/authService";
 import { PasswordField } from "../../components/ui/FormFields";
 import ConfirmDeleteModal from "../../components/ui/ConfirmDeleteAccountModal";
+import { extraerMensajeError } from "../../api/errores";
 import { exportarJSON, exportarTXT, parsearArchivo, ImportManager, type ImportResultado } from "../../store/importExport";
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
-
-type NestError = {
-  response?: {
-    data?: {
-      mensaje?: string;
-      message?: string | string[];
-      error?: string;
-      statusCode?: number;
-    };
-  };
-};
-
-function extraerMensajeError(err: unknown, fallback: string): string {
-  const e = err as NestError;
-  const data = e?.response?.data;
-  if (!data) return fallback;
-  if (data.mensaje) return data.mensaje;
-  if (data.message) {
-    const msg = Array.isArray(data.message) ? data.message.join(". ") : data.message;
-    return msg || fallback;
-  }
-  return fallback;
-}
 
 function evaluarFortaleza(pw: string): { largo: boolean; mayuscula: boolean; minuscula: boolean; digito: boolean } {
   return {
@@ -139,11 +118,12 @@ export default function ConfiguracionPage() {
   const [eliminando, setEliminando] = useState(false);
   const [msgEliminar, setMsgEliminar] = useState<{ texto: string; tipo: "exito" | "error" } | null>(null);
 
-  async function handleEliminarCuenta() {
+  async function handleEliminarCuenta(password: string) {
     setEliminando(true);
     setMsgEliminar(null);
     try {
-      const res = await eliminarCuenta(perfil.nombre);
+      // Las cuentas con contraseña deben confirmarla; las solo-OAuth necesitan un login reciente
+      const res = await eliminarCuenta(perfil.nombre, esOAuth ? undefined : password);
       if (res.ok) {
         setModalEliminar(false);
         await logout();
@@ -346,13 +326,9 @@ export default function ConfiguracionPage() {
                 setSubiendoAvatar(true);
                 setMsgAvatar(null);
                 try {
-                  const formData = new FormData();
-                  formData.append("archivo", f);
-                  const res = await api.patch<{ ok: boolean; avatar: string }>("/auth/avatar", formData, {
-                    headers: { "Content-Type": "multipart/form-data" },
-                  });
-                  setPerfil({ avatar: res.data.avatar });
-                  actualizarUsuario({ avatar: res.data.avatar });
+                  const avatar = await subirAvatar(f);
+                  setPerfil({ avatar });
+                  actualizarUsuario({ avatar });
                   mostrar("avatar", "Foto de perfil actualizada.");
                 } catch {
                   mostrar("avatar", "Error al subir la foto de perfil.", "error");
@@ -464,7 +440,7 @@ export default function ConfiguracionPage() {
               const nuevoSfw = !e.target.checked;
               setPreferencias({ sfw: nuevoSfw });
               try {
-                await api.patch("/auth/preferencias", { sfw: nuevoSfw });
+                await actualizarPreferencias(nuevoSfw);
                 mostrar("preferencias", "Preferencias actualizadas.");
               } catch {
                 mostrar("preferencias", "Error al guardar las preferencias.", "error");
@@ -687,6 +663,8 @@ export default function ConfiguracionPage() {
         onClose={() => { setModalEliminar(false); setMsgEliminar(null); }}
         onConfirm={handleEliminarCuenta}
         loading={eliminando}
+        pedirPassword={!esOAuth}
+        error={msgEliminar?.tipo === "error" ? msgEliminar.texto : null}
       />
     </div>
   );

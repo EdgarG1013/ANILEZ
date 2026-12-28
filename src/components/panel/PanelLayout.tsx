@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Bell, LogOut, Menu, X, LayoutDashboard, Clapperboard, BookOpen,
@@ -159,16 +159,7 @@ function PanelSidebar({ abierto, cerrar }: { abierto: boolean; cerrar: () => voi
 
 export default function PanelLayout() {
   const [menu, setMenu] = useState(false);
-  const { usuario } = useAuth();
-  const { sincronizarConAuth, sincronizarConBackend } = useBiblioteca();
-
-  useEffect(() => {
-    if (usuario) {
-      sincronizarConAuth(usuario);
-      sincronizarConBackend();
-    }
-  }, [usuario, sincronizarConAuth, sincronizarConBackend]);
-
+  // La biblioteca se sincroniza sola con la sesión (ver store/biblioteca/BibliotecaProvider.tsx)
   return (
       <div
         className="min-h-dvh bg-[#0a0910] text-[#f0eefa]"

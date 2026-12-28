@@ -16,7 +16,7 @@ const MAX_RETRIES_429 = 2;
 const RETRY_AFTER_DEFAULT = 5000;
 const TIMEOUT_REQUEST = 15000;
 
-let enCola: ColaItem[] = [];
+const enCola: ColaItem[] = [];
 let procesando = false;
 
 function esperar(ms: number): Promise<void> {
@@ -44,6 +44,24 @@ function construirUrl(config: InternalAxiosRequestConfig): string {
   return url;
 }
 
+// FormData, Blob, etc. se mandan tal cual: el navegador pone el Content-Type correcto
+// (en multipart incluye el boundary, sin el cual el servidor no puede leer el archivo).
+function esCuerpoNativo(data: unknown): data is BodyInit {
+  return (
+    data instanceof FormData ||
+    data instanceof Blob ||
+    data instanceof URLSearchParams ||
+    data instanceof ArrayBuffer ||
+    ArrayBuffer.isView(data)
+  );
+}
+
+function construirBody(data: unknown): BodyInit | undefined {
+  if (data == null) return undefined;
+  if (typeof data === 'string' || esCuerpoNativo(data)) return data;
+  return JSON.stringify(data);
+}
+
 function construirHeaders(config: InternalAxiosRequestConfig): Record<string, string> {
   const h: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -54,10 +72,31 @@ function construirHeaders(config: InternalAxiosRequestConfig): Record<string, st
       if (v != null) h[k] = String(v);
     }
   }
+  if (esCuerpoNativo(config.data)) {
+    for (const k of Object.keys(h)) {
+      if (k.toLowerCase() === 'content-type') delete h[k];
+    }
+  }
   return h;
 }
 
-async function ejecutarFetch(config: InternalAxiosRequestConfig): Promise<unknown> {
+function parsearCuerpo(texto: string): unknown {
+  if (!texto) return {};
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return { message: texto };
+  }
+}
+
+export interface RespuestaCruda {
+  data: unknown;
+  status: number;
+  statusText: string;
+  headers: Record<string, string>;
+}
+
+async function ejecutarFetch(config: InternalAxiosRequestConfig): Promise<RespuestaCruda> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_REQUEST);
 
@@ -65,21 +104,25 @@ async function ejecutarFetch(config: InternalAxiosRequestConfig): Promise<unknow
     const res = await fetch(construirUrl(config), {
       method: config.method?.toUpperCase() ?? 'GET',
       headers: construirHeaders(config),
-      body: typeof config.data === 'string' ? config.data : config.data ? JSON.stringify(config.data) : undefined,
+      body: construirBody(config.data),
       signal: controller.signal,
     });
 
     clearTimeout(timer);
 
+    const headers = Object.fromEntries(res.headers.entries());
+
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      const error: Error & { response?: { status: number; data: unknown; headers: Record<string, string> } } = Object.assign(
+      const error: Error & { response?: RespuestaCruda; config?: InternalAxiosRequestConfig } = Object.assign(
         new Error(`Request failed with status ${res.status}`),
         {
+          config,
           response: {
             status: res.status,
-            data: body ? JSON.parse(body) : {},
-            headers: Object.fromEntries(res.headers.entries()),
+            statusText: res.statusText,
+            data: parsearCuerpo(body),
+            headers,
           },
         },
       );
@@ -87,8 +130,9 @@ async function ejecutarFetch(config: InternalAxiosRequestConfig): Promise<unknow
     }
 
     const contentType = res.headers.get('content-type') ?? '';
-    if (contentType.includes('application/json')) return res.json();
-    return res.text();
+    const texto = await res.text();
+    const data = contentType.includes('application/json') && texto ? JSON.parse(texto) : texto;
+    return { data, status: res.status, statusText: res.statusText, headers };
   } catch (err) {
     clearTimeout(timer);
     throw err;
@@ -130,14 +174,9 @@ async function procesarSiguiente(): Promise<void> {
 
 export function encolar(config: InternalAxiosRequestConfig): Promise<AxiosResponse> {
   return new Promise((resolve, reject) => {
-    const wrappedResolve = (data: unknown) => {
-      resolve({
-        data,
-        status: 200,
-        statusText: 'OK',
-        headers: {},
-        config,
-      } as AxiosResponse);
+    // Se devuelven el status y los headers reales (antes siempre 200 y {}, y se perdía X-Total-Count)
+    const wrappedResolve = (respuesta: unknown) => {
+      resolve({ ...(respuesta as RespuestaCruda), config } as AxiosResponse);
     };
     enCola.push({ config, resolve: wrappedResolve, reject, intentos: 0 });
     procesarSiguiente();

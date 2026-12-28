@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Loader2 } from "lucide-react";
-import { buscarCatalogo, type CatalogoItem } from "../../api/catalogoService";
+import type { CatalogoItem } from "../../api/catalogoService";
+import { useBusquedaCatalogo, useValorDiferido } from "../../api/consultas";
 
 // ─── Barra de búsqueda con sugerencias en vivo ───────────────────────────────
 // Al escribir, consulta anime y manga y muestra hasta 6 coincidencias.
@@ -15,9 +16,7 @@ interface Sugerencia {
 export default function SearchBar({ onNavegacion }: { onNavegacion?: () => void }) {
   const navigate = useNavigate();
   const [texto, setTexto] = useState("");
-  const [resultados, setResultados] = useState<Sugerencia[]>([]);
   const [abierto, setAbierto] = useState(false);
-  const [cargando, setCargando] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
   // Cerrar el panel al hacer clic fuera
@@ -29,34 +28,21 @@ export default function SearchBar({ onNavegacion }: { onNavegacion?: () => void 
     return () => document.removeEventListener("mousedown", alClicFuera);
   }, []);
 
-  // Debounce de la búsqueda
-  useEffect(() => {
-    if (!texto.trim()) {
-      setResultados([]);
-      setCargando(false);
-      return;
-    }
-    const t = setTimeout(async () => {
-      setCargando(true);
-      const q = texto.trim();
-      const [anime, manga] = await Promise.allSettled([
-        buscarCatalogo({ medio: "anime", q, sfw: false }), // true para filtrar contenido NSFW, false para mostrar todo
-        buscarCatalogo({ medio: "manga", q, sfw: false }),
-      ]);
-
-      const res: Sugerencia[] = [];
-      if (anime.status === "fulfilled") for (const i of anime.value.items) res.push({ medio: "anime", item: i });
-      if (manga.status === "fulfilled") for (const i of manga.value.items) res.push({ medio: "manga", item: i });
-      setResultados(res.slice(0, 6));
-      setAbierto(true);
-      setCargando(false);
-    }, 350);
-    return () => clearTimeout(t);
-  }, [texto]);
+  // Búsqueda con debounce, cacheada con TanStack Query (repetir una búsqueda es instantáneo)
+  const q = useValorDiferido(texto.trim(), 350);
+  const animes = useBusquedaCatalogo({ medio: "anime", q, sfw: false }, q.length > 0); // sfw: false muestra todo
+  const mangas = useBusquedaCatalogo({ medio: "manga", q, sfw: false }, q.length > 0);
+  const cargando = q.length > 0 && (animes.isFetching || mangas.isFetching);
+  const resultados = useMemo<Sugerencia[]>(() => {
+    if (!q) return [];
+    return [
+      ...(animes.data?.items ?? []).map(item => ({ medio: "anime" as const, item })),
+      ...(mangas.data?.items ?? []).map(item => ({ medio: "manga" as const, item })),
+    ].slice(0, 6);
+  }, [q, animes.data, mangas.data]);
 
   function irA(s: Sugerencia) {
     setTexto("");
-    setResultados([]);
     setAbierto(false);
     onNavegacion?.();
     navigate(s.medio === "anime" ? `/anime/${s.item.id}` : `/manga/${s.item.id}`);
@@ -68,7 +54,7 @@ export default function SearchBar({ onNavegacion }: { onNavegacion?: () => void 
       <input
         type="search"
         value={texto}
-        onChange={e => setTexto(e.target.value)}
+        onChange={e => { setTexto(e.target.value); setAbierto(true); }}
         onFocus={() => resultados.length > 0 && setAbierto(true)}
         placeholder="Buscar anime, manga…"
         aria-label="Buscar anime o manga"

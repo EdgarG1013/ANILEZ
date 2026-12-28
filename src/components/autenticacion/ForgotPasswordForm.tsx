@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle } from "lucide-react";
 import { Field, BtnPrimary } from "../ui/FormFields";
 import { olvidarContrasena } from "../../api/authService";
+import { extraerMensajeError } from "../../api/errores";
 
 // ─── Formulario de recuperación de contraseña (lógica) ───────────────────────
 
@@ -42,8 +43,8 @@ export default function ForgotPasswordForm() {
       await olvidarContrasena(email);
       setEnviado(true);
       setCountdown(TIEMPO_REENVIO);
-    } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || "No se pudo enviar el correo. Intenta de nuevo.";
+    } catch (err: unknown) {
+      const msg = extraerMensajeError(err, "No se pudo enviar el correo. Intenta de nuevo.");
       setErrorApi(msg);
     } finally {
       setCargando(false);
@@ -57,8 +58,8 @@ export default function ForgotPasswordForm() {
     try {
       await olvidarContrasena(email);
       setCountdown(TIEMPO_REENVIO);
-    } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || "No se pudo reenviar. Intenta de nuevo.";
+    } catch (err: unknown) {
+      const msg = extraerMensajeError(err, "No se pudo reenviar. Intenta de nuevo.");
       setErrorApi(msg);
     } finally {
       setCargando(false);

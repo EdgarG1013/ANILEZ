@@ -3,6 +3,7 @@ import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle, Lock } from "lucide-react";
 import { PasswordField, BtnPrimary } from "../ui/FormFields";
 import { restablecerContrasena } from "../../api/authService";
+import { extraerMensajeError } from "../../api/errores";
 
 function calcularSeguridad(pass: string): { nivel: number; texto: string } {
   if (pass.length === 0) return { nivel: 0, texto: "" };
@@ -58,8 +59,8 @@ export default function ResetPasswordForm() {
     try {
       await restablecerContrasena(correo, token, password);
       setExito(true);
-    } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || "El enlace expiró o es inválido. Solicita uno nuevo.";
+    } catch (err: unknown) {
+      const msg = extraerMensajeError(err, "El enlace expiró o es inválido. Solicita uno nuevo.");
       setErrores({ general: msg });
     } finally {
       setCargando(false);

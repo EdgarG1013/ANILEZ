@@ -1,23 +1,13 @@
-import { useEffect, useState } from "react";
 import { Flame, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { obtenerEnTemporada, type CatalogoItem } from "../../api/catalogoService";
+import { useEnTemporada } from "../../api/consultas";
 import { TipoBadge, PuntuacionBadge } from "./badges";
 
 // ─── Sección: En Temporada ────────────────────────────────────────────────────
 
 export default function SeasonSection() {
-  const [items, setItems] = useState<CatalogoItem[]>([]);
-  const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    let vivo = true;
-    obtenerEnTemporada()
-      .then(r => vivo && setItems(r))
-      .catch(() => vivo && setItems([]))
-      .finally(() => vivo && setCargando(false));
-    return () => { vivo = false; };
-  }, []);
+  const { data: items = [], isLoading: cargando } = useEnTemporada();
 
   return (
     <section className="mb-14" aria-label="Anime en temporada">

@@ -15,7 +15,7 @@ interface AuthCtx {
   cargando: boolean;
 
   login: (correo: string, password: string) => Promise<void>;
-  register: (nombre: string, correo: string, password: string) => Promise<authService.AuthResponse>;
+  register: (nombre: string, correo: string, password: string) => Promise<authService.RegistroResponse>;
   logout: () => Promise<void>;
   cargarPerfil: () => Promise<void>;
   actualizarUsuario: (p: Partial<UsuarioAuth>) => void;
@@ -76,11 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsuario({ ...res.data.usuario, avatar: bustUrl(res.data.usuario.avatar) });
   };
 
-  const register = async (nombre: string, correo: string, password: string) => {
-    const res = await authService.registrar(nombre, correo, password);
-    setUsuario({ ...res.data.usuario, avatar: bustUrl(res.data.usuario.avatar) });
-    return res;
-  };
+  // El registro no abre sesión: el usuario debe verificar su correo e iniciar sesión
+  const register = (nombre: string, correo: string, password: string) =>
+    authService.registrar(nombre, correo, password);
 
   const logout = async () => {
     try {

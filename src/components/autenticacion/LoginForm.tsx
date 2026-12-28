@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Field, PasswordField, Checkbox, Divider, BtnPrimary } from "../ui/FormFields";
 import { useAuth } from "../../store/auth";
 import { getOAuthRedirectUrl } from "../../api/authService";
+import { extraerMensajeError } from "../../api/errores";
 
 // ─── Formulario de inicio de sesión (lógica) ─────────────────────────────────
 
@@ -20,6 +21,9 @@ function validar(identificador: string, contrasena: string) {
 export default function LoginForm() {
   const navigate = useNavigate();
   const { login } = useAuth();
+  // Llega con ?sesion=expirada cuando el token dejó de ser válido (ver interceptor en api/axios.ts)
+  const [searchParams] = useSearchParams();
+  const sesionExpirada = searchParams.get("sesion") === "expirada";
   const [identificador, setIdentificador] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [recuerdame, setRecuerdame] = useState(false);
@@ -36,8 +40,8 @@ export default function LoginForm() {
     try {
       await login(identificador, contrasena);
       navigate("/panel");
-    } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || "Credenciales incorrectas. Intenta de nuevo.";
+    } catch (err: unknown) {
+      const msg = extraerMensajeError(err, "Credenciales incorrectas. Intenta de nuevo.");
       setErrores({ general: msg });
     } finally {
       setCargando(false);
@@ -58,6 +62,12 @@ export default function LoginForm() {
       </div>
 
       {/* Error general */}
+      {sesionExpirada && !errores.general && (
+        <p className="text-amber-300 text-sm text-center bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-2.5">
+          Tu sesión expiró. Vuelve a iniciar sesión.
+        </p>
+      )}
+
       {errores.general && (
         <p className="text-red-400 text-sm text-center bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-2.5">
           {errores.general}

@@ -79,6 +79,10 @@ export default function GrupoDetallePage() {
     }
   }, [activa, mapaEntradas, orden]);
 
+  // Debe ir antes del `return` condicional: un hook después de un return hace que React
+  // cuente distinto número de hooks entre renders y la página se caiga cuando el grupo carga.
+  const clavesActivas = useMemo(() => new Set(activa?.items.map(i => i.clave) ?? []), [activa]);
+
   if (!grupo) {
     return (
       <div className="py-20 text-center">
@@ -113,8 +117,6 @@ export default function GrupoDetallePage() {
     const nuevaId = await crearListaGrupo(grupo.id, `Lista ${grupo.listas.length + 1}`);
     if (nuevaId) setListaActiva(nuevaId);
   };
-
-  const clavesActivas = useMemo(() => new Set(activa?.items.map(i => i.clave) ?? []), [activa]);
 
   const campo = "w-full h-11 bg-[#16141e] border border-[#2a2140] rounded-xl px-3.5 text-sm focus:outline-none focus:border-[#946ed9] transition-colors";
   const campoLabel = "block text-[11px] uppercase tracking-wider text-[#8b82a8] mb-1.5";

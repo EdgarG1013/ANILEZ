@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Star, Tv } from "lucide-react";
-import { obtenerDetalleAnime, type AnimeDetalle } from "../../api/catalogoService";
+import { useDetalleAnime } from "../../api/consultas";
 import AnimeHeroBanner from "../../components/anime/AnimeHeroBanner";
 import AnimeSynopsis from "../../components/anime/AnimeSynopsis";
 import AnimeTrailer from "../../components/anime/AnimeTrailer";
@@ -18,18 +17,8 @@ export default function AnimeDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [anime, setAnime] = useState<AnimeDetalle | null>(null);
-  const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    let vivo = true;
-    setCargando(true);
-    obtenerDetalleAnime(Number(id))
-      .then(d => vivo && setAnime(d))
-      .catch(() => vivo && setAnime(null))
-      .finally(() => vivo && setCargando(false));
-    return () => { vivo = false; };
-  }, [id]);
+  const { data: anime = null, isLoading: cargando } = useDetalleAnime(Number(id));
 
   const handleVolver = () => {
     if (window.history.length > 1) navigate(-1);

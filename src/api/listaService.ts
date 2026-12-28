@@ -1,4 +1,5 @@
 import api from './axios';
+import type { Respuesta } from './respuesta';
 
 // ─── Servicio de listas conectado al backend ─────────────────────────────────
 // Reemplaza las operaciones de localStorage con llamadas reales a la API.
@@ -56,14 +57,14 @@ export interface EstadisticasLista {
 /** Obtener todas las listas del usuario */
 export async function obtenerListas(medio?: string): Promise<ListaEntrada[]> {
   const params = medio ? { medio } : {};
-  const res = await api.get<ListaEntrada[]>('/lista', { params });
-  return res.data;
+  const res = await api.get<Respuesta<ListaEntrada[]>>('/lista', { params });
+  return res.data.data;
 }
 
 /** Agregar contenido a la lista */
 export async function agregarALista(payload: CrearListaPayload): Promise<ListaEntrada> {
-  const res = await api.post<ListaEntrada>('/lista', payload);
-  return res.data;
+  const res = await api.post<Respuesta<ListaEntrada>>('/lista', payload);
+  return res.data.data;
 }
 
 /** Actualizar una entrada de la lista */
@@ -71,8 +72,8 @@ export async function actualizarLista(
   listaId: string,
   payload: ActualizarListaPayload,
 ): Promise<ListaEntrada> {
-  const res = await api.patch<ListaEntrada>(`/lista/${listaId}`, payload);
-  return res.data;
+  const res = await api.patch<Respuesta<ListaEntrada>>(`/lista/${listaId}`, payload);
+  return res.data.data;
 }
 
 /** Eliminar una entrada de la lista */
@@ -82,6 +83,6 @@ export async function eliminarDeLista(listaId: string): Promise<void> {
 
 /** Obtener estadísticas del usuario */
 export async function obtenerEstadisticas(): Promise<EstadisticasLista> {
-  const res = await api.get<EstadisticasLista>('/lista/estadisticas');
-  return res.data;
+  const res = await api.get<Respuesta<EstadisticasLista>>('/lista/estadisticas');
+  return res.data.data;
 }

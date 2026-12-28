@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Check, Plus, Loader2 } from "lucide-react";
 import {
-  buscarCatalogo, TIPOS, ESTADOS, GENEROS, ANIOS, LETRAS, ORDENES, TEMPORADAS,
-  type CatalogoItem, type Medio,
+  TIPOS, ESTADOS, GENEROS, ANIOS, LETRAS, ORDENES, TEMPORADAS,
+  type Medio,
 } from "../../api/catalogoService";
+import { useBusquedaCatalogo } from "../../api/consultas";
 import { useBiblioteca } from "../../store/biblioteca";
 import { TipoBadge, PuntuacionBadge } from "../landing/badges";
 import Select from "../ui/Select";
@@ -89,34 +90,19 @@ export default function Catalogo({ medio, titulo }: { medio: Medio; titulo: stri
   const [orden, setOrden] = useState("");
   const [pagina, setPagina] = useState(1);
 
-  const [items, setItems] = useState<CatalogoItem[]>([]);
-  const [ultima, setUltima] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [retryKey, setRetryKey] = useState(0);
-
   // Debounce de la barra de búsqueda
   useEffect(() => {
     const t = setTimeout(() => { setQ(texto.trim()); setPagina(1); }, 450);
     return () => clearTimeout(t);
   }, [texto]);
 
-  useEffect(() => {
-    let vivo = true;
-    setCargando(true);
-    setError(null);
-    buscarCatalogo({ medio, q, letra, tipo, genero, anio, temporada, estado, orden, pagina, sfw: preferencias.sfw })
-      .then(r => {
-        if (!vivo) return;
-        setItems(r.items);
-        setUltima(r.ultimaPagina);
-        setTotal(r.total);
-      })
-      .catch(() => vivo && setError("No pudimos cargar el catálogo. Intenta de nuevo."))
-      .finally(() => vivo && setCargando(false));
-    return () => { vivo = false; };
-  }, [medio, q, letra, tipo, genero, anio, temporada, estado, orden, pagina, preferencias.sfw, retryKey]);
+  // Cacheado y deduplicado con TanStack Query; mantiene la página anterior mientras carga la nueva
+  const consulta = useBusquedaCatalogo({ medio, q, letra, tipo, genero, anio, temporada, estado, orden, pagina, sfw: preferencias.sfw });
+  const items = consulta.data?.items ?? [];
+  const ultima = consulta.data?.ultimaPagina ?? 1;
+  const total = consulta.data?.total ?? 0;
+  const cargando = consulta.isFetching;
+  const error = consulta.isError ? "No pudimos cargar el catálogo. Intenta de nuevo." : null;
 
   const cambiar = (fn: (v: string) => void) => (v: string) => { fn(v); setPagina(1); };
 
@@ -190,7 +176,7 @@ export default function Catalogo({ medio, titulo }: { medio: Medio; titulo: stri
         </div>
       </div>
 
-      {error && <CatalogoError onReintentar={() => setRetryKey(k => k + 1)} />}
+      {error && <CatalogoError onReintentar={() => consulta.refetch()} />}
 
       {cargando ? (
         <div className="flex items-center justify-center py-20 text-[#8b82a8]">

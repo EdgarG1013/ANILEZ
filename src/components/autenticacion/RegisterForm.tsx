@@ -4,6 +4,7 @@ import { CheckCircle } from "lucide-react";
 import { Field, PasswordField, Checkbox, Divider, BtnPrimary } from "../ui/FormFields";
 import { useAuth } from "../../store/auth";
 import { getOAuthRedirectUrl } from "../../api/authService";
+import { extraerMensajeError } from "../../api/errores";
 
 // ─── Formulario de registro (lógica) ─────────────────────────────────────────
 
@@ -88,8 +89,8 @@ export default function RegisterForm() {
     try {
       await register(usuario, email, contrasena);
       setRegistrado(true);
-    } catch (err: any) {
-      const msg = err?.response?.data?.mensaje || "Error al crear la cuenta. Intenta de nuevo.";
+    } catch (err: unknown) {
+      const msg = extraerMensajeError(err, "Error al crear la cuenta. Intenta de nuevo.");
       setErrores({ general: msg });
     } finally {
       setCargando(false);

@@ -2,6 +2,8 @@
   "name": "ANILEZ",
   "private": true,
   "version": "0.0.0",
+  "description": "Frontend de ANILEZ: organiza tu anime y manga en listas y colecciones",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.10",
     "axios": "^1.20.0",
     "lucide-react": "^1.30.0",
     "react": "^19.2.8",

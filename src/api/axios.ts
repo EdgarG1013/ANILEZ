@@ -20,4 +20,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// ─── Sesión expirada ─────────────────────────────────────────────────────────
+// Si una petición que llevaba token recibe 401, el token ya no sirve (expiró o se
+// invalidó al cambiar la contraseña en otro dispositivo). Se limpia la sesión y, si el
+// usuario está en el panel, se le manda al login en vez de dejarlo con todo fallando.
+// Las peticiones sin token (login con credenciales malas, etc.) no entran aquí.
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const status = error?.response?.status;
+    const llevabaToken = Boolean(error?.config?.headers?.Authorization);
+
+    if (status === 401 && llevabaToken) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('usuario');
+      if (window.location.pathname.startsWith('/panel')) {
+        window.location.replace('/iniciar-sesion?sesion=expirada');
+      }
+    }
+    return Promise.reject(error);
+  },
+);
+
 export default api;

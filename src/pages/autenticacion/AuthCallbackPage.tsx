@@ -1,31 +1,40 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../store/auth";
+import { intercambiarCodigoOAuth } from "../../api/authService";
+import { extraerMensajeError } from "../../api/errores";
+
+// El backend redirige aquí con el resultado en el fragmento de la URL
+// (#codigo=... o #error=...). El fragmento no se envía a ningún servidor ni viaja en el
+// Referer, y el código solo vale 60 s: se canjea por el token de sesión con una petición POST.
+function leerFragmento(): { codigo: string | null; error: string | null } {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  return { codigo: params.get("codigo"), error: params.get("error") };
+}
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { cargarPerfil } = useAuth();
-  const [error, setError] = useState(false);
+  const [{ codigo, error: errorProveedor }] = useState(leerFragmento);
+  const [error, setError] = useState<string | null>(
+    errorProveedor ?? (codigo ? null : "No se recibió el código de inicio de sesión."),
+  );
+  const iniciado = useRef(false);
 
   useEffect(() => {
-    const token = searchParams.get("token");
+    // Quitar el código de la barra de direcciones y del historial cuanto antes
+    window.history.replaceState(null, "", window.location.pathname);
 
-    if (!token) {
-      setError(true);
-      return;
-    }
+    if (!codigo || iniciado.current) return;
+    iniciado.current = true;
 
-    localStorage.setItem("token", token);
-
-    cargarPerfil()
-      .then(() => {
-        navigate("/panel", { replace: true });
-      })
-      .catch(() => {
-        setError(true);
+    intercambiarCodigoOAuth(codigo)
+      .then(() => cargarPerfil())
+      .then(() => navigate("/panel", { replace: true }))
+      .catch((err: unknown) => {
+        setError(extraerMensajeError(err, "No se pudo completar el inicio de sesión."));
       });
-  }, [searchParams, cargarPerfil, navigate]);
+  }, [codigo, cargarPerfil, navigate]);
 
   if (error) {
     return (
@@ -41,7 +50,7 @@ export default function AuthCallbackPage() {
             Error de autenticación
           </h1>
           <p className="text-sm text-[#8b82a8] max-w-sm">
-            No se pudo completar el inicio de sesión. Intenta de nuevo desde la página de login.
+            {error} Intenta de nuevo desde la página de login.
           </p>
           <button
             onClick={() => navigate("/iniciar-sesion", { replace: true })}
