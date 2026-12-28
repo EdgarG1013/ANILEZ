@@ -11,6 +11,7 @@ const LLAVE = "ANILEZ:biblioteca:v1";
 const vacio = (): Guardado => ({
   entradas: [],
   grupos: [],
+  listasPersonales: [],
   perfil: PERFIL_INICIAL,
   preferencias: PREFERENCIAS_INICIALES,
 });
@@ -49,6 +50,7 @@ export function leerCache(): Guardado {
         })),
         creadoEn: g.creadoEn ?? new Date().toISOString(),
       })),
+      listasPersonales: Array.isArray(p.listasPersonales) ? p.listasPersonales : [],
       perfil: { ...PERFIL_INICIAL, ...(p.perfil ?? {}) },
       preferencias: { ...PREFERENCIAS_INICIALES, ...(p.preferencias ?? {}) },
     };

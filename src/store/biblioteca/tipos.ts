@@ -53,6 +53,22 @@ export interface Grupo {
   creadoEn: string;
 }
 
+/** Lista personalizada de la sección propia del panel (distinta de las listas dentro de un grupo) */
+export interface ItemListaPersonal {
+  /** listaId de la Entrada de la biblioteca */
+  entradaId: string;
+  orden: number;
+  agregadoEn: string;
+}
+
+export interface ListaPersonal {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  creadoEn: string;
+  items: ItemListaPersonal[];
+}
+
 export interface Perfil {
   nombre: string;
   avatar: string;
@@ -66,6 +82,7 @@ export interface Preferencias {
 export interface Guardado {
   entradas: Entrada[];
   grupos: Grupo[];
+  listasPersonales: ListaPersonal[];
   perfil: Perfil;
   preferencias: Preferencias;
 }
@@ -76,7 +93,8 @@ export interface BibliotecaCtx {
   perfil: Perfil;
   clave: (medio: Medio, id: number) => string;
   enBiblioteca: (medio: Medio, id: number) => Entrada | undefined;
-  agregar: (item: CatalogoItem, medio: Medio, estado?: Estado) => Promise<void>;
+  /** Agrega a la biblioteca; devuelve la entrada creada (con listaId) o null si falló */
+  agregar: (item: CatalogoItem, medio: Medio, estado?: Estado) => Promise<Entrada | null>;
   quitar: (medio: Medio, id: number) => Promise<void>;
   actualizar: (medio: Medio, id: number, cambios: Partial<Entrada>) => Promise<void>;
   reordenar: (medio: Medio, estado: Estado | "todos", clavesOrdenadas: string[]) => void;
@@ -90,6 +108,13 @@ export interface BibliotecaCtx {
   agregarItemGrupo: (listaId: string, medio: Medio, tenraiId: string, datosCatalogo?: Record<string, unknown>) => Promise<void>;
   eliminarItemGrupo: (listaId: string, medio: Medio, tenraiId: string) => Promise<void>;
   reordenarItemsGrupo: (listaId: string, items: { medio: Medio; tenraiId: string }[]) => Promise<void>;
+  listasPersonales: ListaPersonal[];
+  crearListaPersonal: (nombre: string, descripcion?: string) => Promise<ListaPersonal>;
+  actualizarListaPersonal: (id: string, cambios: { nombre?: string; descripcion?: string }) => Promise<ListaPersonal>;
+  eliminarListaPersonal: (id: string) => Promise<void>;
+  agregarAListaPersonal: (id: string, entradaId: string) => Promise<void>;
+  quitarDeListaPersonal: (id: string, entradaId: string) => Promise<void>;
+  reordenarListaPersonal: (id: string, entradaIds: string[]) => void;
   setPerfil: (p: Partial<Perfil>) => void;
   /** Recarga listas y grupos desde el backend (se llama sola al iniciar sesión) */
   sincronizarConBackend: () => Promise<void>;

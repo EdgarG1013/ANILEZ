@@ -10,6 +10,8 @@ export type {
   Grupo,
   ItemListaGrupo,
   ListaPersonalizada,
+  ListaPersonal,
+  ItemListaPersonal,
   Perfil,
   Preferencias,
 } from "./tipos";

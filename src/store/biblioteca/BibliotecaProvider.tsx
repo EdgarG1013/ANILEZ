@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Medio } from "../../api/catalogoService";
 import { obtenerListas } from "../../api/listaService";
 import { obtenerGrupos } from "../../api/grupoService";
+import { obtenerListasPersonales } from "../../api/listasPersonalizadasService";
 import { useAuth } from "../auth";
 import { BibliotecaContexto } from "./contexto";
 import { PERFIL_INICIAL, PREFERENCIAS_INICIALES, claveDe } from "./constantes";
@@ -9,6 +10,7 @@ import { borrarCache, guardarCache, leerCache } from "./persistencia";
 import { deBackendAEntrada, deBackendAGrupo } from "./mapeadores";
 import { useEntradas } from "./useEntradas";
 import { useGrupos } from "./useGrupos";
+import { useListasPersonales } from "./useListasPersonales";
 import type { BibliotecaCtx, Entrada, Grupo, Perfil, Preferencias } from "./tipos";
 
 // ─── Estado global de la biblioteca personal ─────────────────────────────────
@@ -38,17 +40,27 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
     crearListaGrupo, actualizarListaGrupo, eliminarListaGrupo,
     agregarItemGrupo, eliminarItemGrupo, reordenarItemsGrupo,
   } = useGrupos(inicial.grupos, entradas, resincronizar);
+  const {
+    listasPersonales, setListasPersonales, crearListaPersonal, actualizarListaPersonal,
+    eliminarListaPersonal, agregarAListaPersonal, quitarDeListaPersonal, reordenarListaPersonal,
+  } = useListasPersonales(inicial.listasPersonales, resincronizar);
 
-  /** Cargar listas y grupos del backend y reemplazar el estado local */
+  /** Cargar listas, grupos y listas personalizadas del backend y reemplazar el estado local */
   const sincronizarConBackend = useCallback(async () => {
     try {
-      const [listas, gruposBackend] = await Promise.all([obtenerListas(), obtenerGrupos()]);
+      const [listas, gruposBackend, personales] = await Promise.all([
+        obtenerListas(),
+        obtenerGrupos(),
+        // Si solo fallan las listas personalizadas, la biblioteca y los grupos se cargan igual
+        obtenerListasPersonales().catch(() => null),
+      ]);
       setEntradas(listas.map(deBackendAEntrada));
       setGrupos(gruposBackend.map(deBackendAGrupo));
+      if (personales) setListasPersonales(personales);
     } catch {
       console.warn("No se pudo sincronizar con el backend, usando caché local");
     }
-  }, [setEntradas, setGrupos]);
+  }, [setEntradas, setGrupos, setListasPersonales]);
 
   useEffect(() => {
     sincronizarRef.current = sincronizarConBackend;
@@ -64,11 +76,12 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
       // Sin sesión: nada que mostrar y nada que guardar
       setEntradas([]);
       setGrupos([]);
+      setListasPersonales([]);
       setPerfilEstado(PERFIL_INICIAL);
       setPreferenciasEstado(PREFERENCIAS_INICIALES);
       borrarCache();
     }
-  }, [usuarioId, cargandoSesion, sincronizarConBackend, setEntradas, setGrupos]);
+  }, [usuarioId, cargandoSesion, sincronizarConBackend, setEntradas, setGrupos, setListasPersonales]);
 
   // Perfil y preferencias vienen del usuario autenticado
   useEffect(() => {
@@ -79,8 +92,8 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
 
   // Caché offline (solo con sesión iniciada)
   useEffect(() => {
-    if (usuarioId) guardarCache({ entradas, grupos, perfil, preferencias });
-  }, [usuarioId, entradas, grupos, perfil, preferencias]);
+    if (usuarioId) guardarCache({ entradas, grupos, listasPersonales, perfil, preferencias });
+  }, [usuarioId, entradas, grupos, listasPersonales, perfil, preferencias]);
 
   // ── Acciones simples ──────────────────────────────────────────────────────
   const clave = useCallback((medio: Medio, id: number) => claveDe(medio, id), []);
@@ -124,6 +137,13 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
     agregarItemGrupo,
     eliminarItemGrupo,
     reordenarItemsGrupo,
+    listasPersonales,
+    crearListaPersonal,
+    actualizarListaPersonal,
+    eliminarListaPersonal,
+    agregarAListaPersonal,
+    quitarDeListaPersonal,
+    reordenarListaPersonal,
     setPerfil,
     setPreferencias,
     sincronizarConBackend,
@@ -134,6 +154,8 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
     crearGrupo, actualizarGrupo, eliminarGrupo, subirPortadaGrupo,
     crearListaGrupo, actualizarListaGrupo, eliminarListaGrupo,
     agregarItemGrupo, eliminarItemGrupo, reordenarItemsGrupo,
+    listasPersonales, crearListaPersonal, actualizarListaPersonal, eliminarListaPersonal,
+    agregarAListaPersonal, quitarDeListaPersonal, reordenarListaPersonal,
     setPerfil, setPreferencias, sincronizarConBackend, reemplazarTodo,
   ]);
 
