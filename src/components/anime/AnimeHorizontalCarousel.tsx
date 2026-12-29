@@ -7,7 +7,8 @@ interface Props {
   titulo: string;
   icono: ReactNode;
   items: AnimeCard[];
-  onSeleccionar: (id: number) => void;
+  /** Recibe también la tarjeta, para quien necesite más que el id (p. ej. el medio) */
+  onSeleccionar: (id: number, item: AnimeCard) => void;
 }
 
 export default function AnimeHorizontalCarousel({ titulo, icono, items, onSeleccionar }: Props) {
@@ -97,7 +98,7 @@ export default function AnimeHorizontalCarousel({ titulo, icono, items, onSelecc
         {items.map((item) => (
           <button
             key={item.id}
-            onClick={() => onSeleccionar(item.id)}
+            onClick={() => onSeleccionar(item.id, item)}
             className="group shrink-0 text-left"
             style={{ width: "160px" }}
           >

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LogOut, Menu, X, LayoutDashboard, Newspaper, Clapperboard, BookOpen,
-  ListVideo, ListChecks, ListPlus, FolderKanban, Settings,
+  ListVideo, ListChecks, ListPlus, SquarePen, FolderKanban, Settings,
 } from "lucide-react";
 import logo from "../../assets/logo.svg";
 import { useBiblioteca } from "../../store/biblioteca";
@@ -19,6 +19,7 @@ const ENLACES = [
   { a: "/panel/listas-anime", etiqueta: "Listas de anime", Icono: ListVideo },
   { a: "/panel/listas-manga", etiqueta: "Listas de manga", Icono: ListChecks },
   { a: "/panel/listas-personalizadas", etiqueta: "Listas personalizadas", Icono: ListPlus },
+  { a: "/panel/mis-titulos", etiqueta: "Mis títulos", Icono: SquarePen },
   { a: "/panel/grupos", etiqueta: "Grupos", Icono: FolderKanban },
   { a: "/panel/configuracion", etiqueta: "Configuración", Icono: Settings },
 ] as const;
