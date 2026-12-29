@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Newspaper, CalendarClock, Sparkles, BookOpen, ExternalLink } from "lucide-react";
+import { Newspaper, CalendarClock, Sparkles, BookOpen, ChevronRight } from "lucide-react";
 import { obtenerProximos, obtenerTopAnime, obtenerTopManga, obtenerNoticias, type CatalogoItem, type Noticia, type Medio } from "../../api/catalogoService";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
 import { TipoBadge, PuntuacionBadge } from "../../components/landing/badges";
+import { fechaRelativa } from "../../components/noticias/fecha";
 
 // ─── Inicio del panel: noticias, próximos estrenos y recomendados ────────────
 
@@ -82,20 +83,6 @@ export default function InicioPage() {
     return () => { vivo = false; };
   }, []);
 
-  function formatearFecha(iso: string): string {
-    if (!iso) return "";
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
-    const ahora = Date.now();
-    const diffMin = Math.floor((ahora - d.getTime()) / 60000);
-    if (diffMin < 60) return diffMin <= 1 ? "hace 1 min" : `hace ${diffMin} min`;
-    const diffHoras = Math.floor(diffMin / 60);
-    if (diffHoras < 24) return `hace ${diffHoras} h`;
-    const diffDias = Math.floor(diffHoras / 24);
-    if (diffDias < 7) return `hace ${diffDias} d`;
-    return d.toLocaleDateString("es");
-  }
-
   const stats = [
     { etiqueta: "Animes guardados", valor: entradas.filter(e => e.medio === "anime").length, a: "/panel/listas-anime" },
     { etiqueta: "Mangas guardados", valor: entradas.filter(e => e.medio === "manga").length, a: "/panel/listas-manga" },
@@ -121,9 +108,14 @@ export default function InicioPage() {
 
       {/* Noticias */}
       <section className="mb-10">
-        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-wide mb-4" style={{ fontFamily: "'Oxanium', sans-serif" }}>
-          <Newspaper className="w-5 h-5 text-[#946ed9]" /> Noticias
-        </h2>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-wide" style={{ fontFamily: "'Oxanium', sans-serif" }}>
+            <Newspaper className="w-5 h-5 text-[#946ed9]" /> Noticias
+          </h2>
+          <Link to="/panel/noticias" className="text-sm text-[#946ed9] hover:text-[#b08ee8] flex items-center gap-0.5 transition-colors">
+            Ver todas <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
         <ul className="bg-[#110f1a] border border-[#2a2140] rounded-2xl divide-y divide-[#2a2140]">
           {noticias.length === 0 ? (
             <li className="p-4 text-sm text-[#8b82a8]">
@@ -132,10 +124,8 @@ export default function InicioPage() {
           ) : (
             noticias.map(n => (
               <li key={n.id}>
-                <a
-                  href={n.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to={`/panel/noticias/${n.id}`}
                   className="p-4 flex items-start gap-4 hover:bg-[#16141e] transition-colors group"
                 >
                   {n.img && (
@@ -146,11 +136,11 @@ export default function InicioPage() {
                       {n.titulo}
                     </p>
                     <p className="text-xs text-[#8b82a8] mt-0.5">
-                      {n.fuente} · {formatearFecha(n.fecha)}
+                      {n.fuente} · {fechaRelativa(n.fecha)}
                     </p>
                   </div>
-                  <ExternalLink className="w-4 h-4 text-[#8b82a8] shrink-0 mt-1" aria-hidden="true" />
-                </a>
+                  <ChevronRight className="w-4 h-4 text-[#8b82a8] shrink-0 mt-1" aria-hidden="true" />
+                </Link>
               </li>
             ))
           )}

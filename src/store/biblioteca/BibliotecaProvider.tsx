@@ -87,7 +87,14 @@ export function BibliotecaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!usuario) return;
     setPerfilEstado({ nombre: usuario.nombre, correo: usuario.correo, avatar: usuario.avatar ?? "" });
-    if (usuario.preferencias) setPreferenciasEstado({ sfw: usuario.preferencias.sfw });
+    const p = usuario.preferencias;
+    if (p) {
+      setPreferenciasEstado({
+        sfw: p.sfw,
+        notifNoticias: p.notifNoticias ?? PREFERENCIAS_INICIALES.notifNoticias,
+        correoNoticias: p.correoNoticias ?? PREFERENCIAS_INICIALES.correoNoticias,
+      });
+    }
   }, [usuario]);
 
   // Caché offline (solo con sesión iniciada)

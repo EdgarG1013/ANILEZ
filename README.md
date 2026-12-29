@@ -47,6 +47,8 @@ Este repositorio contiene el **frontend**. La API vive en [ANILEZ API](https://g
 | **Catálogo** | Búsqueda de anime y manga con filtros por tipo, género, año, temporada, estado y orden. Fichas de detalle con sinopsis, personajes, episodios, tráiler, dónde verlo y títulos relacionados. |
 | **Biblioteca personal** | Estados (viendo, por ver, completado, pausado, descartado), progreso, puntuación, favoritos, notas, fechas y etiquetas. |
 | **Listas personalizadas** | Listas con nombre propio que mezclan anime y manga, con el mismo diseño que las listas normales: estado, progreso y favorito se comparten con la biblioteca. Orden manual por arrastre. |
+| **Noticias** | Noticias de anime y manga de MyAnimeList (en inglés) con búsqueda, etiquetas y detalle completo; los enlaces a fichas llevan a las fichas de ANILEZ. Filtro "De mi biblioteca". |
+| **Notificaciones** | Aviso en la campana cuando sale una noticia de un título de tu biblioteca, y resumen por correo diario, semanal o desactivado. |
 | **Grupos** | Colecciones con portada, descripción y varias listas ordenables, que pueden incluir títulos que no están en tu biblioteca. |
 | **Importar / exportar** | Copia de seguridad de toda la biblioteca en JSON o TXT, e importación con progreso y sincronización con el servidor. |
 | **Cuenta** | Registro con verificación de correo, inicio de sesión con Google o Discord, recuperación de contraseña, cambio de correo, foto de perfil y filtro de contenido para adultos. |

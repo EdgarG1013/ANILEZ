@@ -7,10 +7,18 @@ export interface UsuarioAuth {
   nombre: string;
   correo: string;
   avatar: string | null;
-  preferencias: {
-    id: string;
-    sfw: boolean;
-  } | null;
+  preferencias: PreferenciasApi | null;
+}
+
+/** Frecuencia del resumen de noticias por correo */
+export type FrecuenciaCorreo = 'nunca' | 'diario' | 'semanal';
+
+export interface PreferenciasApi {
+  id: string;
+  sfw: boolean;
+  /** Ausentes en sesiones guardadas antes de existir las notificaciones */
+  notifNoticias?: boolean;
+  correoNoticias?: FrecuenciaCorreo;
 }
 
 export interface AuthResponse {
@@ -46,10 +54,7 @@ export interface PerfilResponse {
     email_verificado_en: string | null;
     creado_en: string;
     hasPassword: boolean;
-    preferencias: {
-      id: string;
-      sfw: boolean;
-    };
+    preferencias: PreferenciasApi;
   };
 }
 
@@ -136,8 +141,10 @@ export const subirAvatar = async (archivo: File): Promise<string> => {
   return response.data.data.avatar;
 };
 
-export const actualizarPreferencias = async (sfw: boolean): Promise<void> => {
-  await api.patch('/auth/preferencias', { sfw });
+export const actualizarPreferencias = async (
+  cambios: Partial<Pick<PreferenciasApi, 'sfw' | 'notifNoticias' | 'correoNoticias'>>,
+): Promise<void> => {
+  await api.patch('/auth/preferencias', cambios);
 };
 
 export const actualizarPerfil = async (nombre: string): Promise<ActualizarPerfilResponse> => {

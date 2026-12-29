@@ -1,3 +1,65 @@
 @import 'tailwindcss';
 @import './globals.css';
 @import './theme.css';
+/* ─── Cuerpo de una noticia (HTML saneado de MyAnimeList) ─────────────────── */
+.contenido-noticia {
+  color: #c4bbd8;
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.contenido-noticia > * + * { margin-top: 1.1em; }
+.contenido-noticia p:empty { display: none; }
+.contenido-noticia a {
+  color: #b08ee8;
+  text-decoration: underline;
+  text-decoration-color: rgb(148 110 217 / 0.4);
+  text-underline-offset: 3px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+.contenido-noticia a:hover { color: #f0eefa; text-decoration-color: #946ed9; }
+.contenido-noticia em, .contenido-noticia i { color: #e4def5; }
+.contenido-noticia strong, .contenido-noticia b { color: #f0eefa; font-weight: 600; }
+.contenido-noticia h2, .contenido-noticia h3, .contenido-noticia h4 {
+  color: #f0eefa;
+  font-family: 'Oxanium', sans-serif;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 1.6em;
+}
+.contenido-noticia h2 { font-size: 1.25rem; }
+.contenido-noticia h3 { font-size: 1.1rem; }
+.contenido-noticia img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 1rem;
+  border: 1px solid #2a2140;
+  background: #1c1928;
+}
+.contenido-noticia figure { margin-inline: 0; }
+.contenido-noticia figcaption { font-size: 0.8rem; color: #8b82a8; text-align: center; margin-top: 0.5em; }
+.contenido-noticia iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 1px solid #2a2140;
+  border-radius: 1rem;
+  background: #0a0910;
+}
+.contenido-noticia ul, .contenido-noticia ol { padding-left: 1.4em; }
+.contenido-noticia ul { list-style: disc; }
+.contenido-noticia ol { list-style: decimal; }
+.contenido-noticia li + li { margin-top: 0.35em; }
+.contenido-noticia blockquote {
+  border-left: 3px solid #946ed9;
+  background: rgb(148 110 217 / 0.08);
+  padding: 0.75em 1em;
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: #d9cef5;
+}
+.contenido-noticia hr { border: 0; border-top: 1px solid #2a2140; }
+.contenido-noticia table { width: 100%; border-collapse: collapse; font-size: 0.9rem; display: block; overflow-x: auto; }
+.contenido-noticia th, .contenido-noticia td { border: 1px solid #2a2140; padding: 0.4em 0.6em; text-align: left; }

@@ -1,4 +1,5 @@
 import type { CatalogoItem, Medio } from "../../api/catalogoService";
+import type { FrecuenciaCorreo } from "../../api/authService";
 
 export type EstadoAnime = "viendo" | "por-ver" | "completado" | "pausado" | "descartado";
 export type EstadoManga = "leyendo" | "por-leer" | "completado" | "pausado" | "descartado";
@@ -77,6 +78,10 @@ export interface Perfil {
 
 export interface Preferencias {
   sfw: boolean;
+  /** Notificaciones en la app de noticias de los títulos de la biblioteca */
+  notifNoticias: boolean;
+  /** Resumen de esas noticias por correo */
+  correoNoticias: FrecuenciaCorreo;
 }
 
 export interface Guardado {
