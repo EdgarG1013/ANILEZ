@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, Star, Tv, ClipboardList, Trash2 } from "lucide-react";
-import type { AnimeDetalle } from "../../api/catalogoService";
+import { ArrowLeft, Plus, Star, ClipboardList, Trash2 } from "lucide-react";
+import type { CatalogoItem, AnimeDetalle } from "../../api/catalogoService";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
 import DeleteConfirmModal from "../compartido/DeleteConfirmModal";
 import AuthModal from "../compartido/AuthModal";
+import CalificacionEstrellas from "./CalificacionEstrellas";
 
 interface Props {
   anime: AnimeDetalle;
@@ -19,9 +20,21 @@ export default function AnimeHeroBanner({ anime, onVolver }: Props) {
   const guardado = enBiblioteca("anime", anime.id);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [authModalAbierto, setAuthModalAbierto] = useState(false);
+  const item: CatalogoItem = {
+    id: anime.id,
+    title: anime.titulo,
+    img: anime.img,
+    type: anime.tipo,
+    total: anime.eps,
+    year: anime.year,
+    score: anime.score,
+    status: anime.estado,
+    genres: anime.generos,
+    synopsis: anime.sinopsis,
+  };
 
   return (
-    <div className="relative" style={{ height: "480px" }}>
+    <div className="relative flex min-h-[480px]">
       <div className="absolute inset-0 overflow-hidden">
         <img
           src={anime.banner}
@@ -56,7 +69,8 @@ export default function AnimeHeroBanner({ anime, onVolver }: Props) {
       </div>
 
       {/* Contenido del hero */}
-      <div className="absolute inset-0 flex items-end z-10">
+      {/* Crece con el contenido (p. ej. títulos largos en móvil) sin taparse con "Volver" */}
+      <div className="relative z-10 flex flex-1 items-end pt-20">
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pb-12 flex gap-8 items-end">
           {/* Póster */}
           <div className="hidden md:block shrink-0">
@@ -167,21 +181,7 @@ export default function AnimeHeroBanner({ anime, onVolver }: Props) {
                 <button
                   onClick={() => {
                     if (!autenticado) { setAuthModalAbierto(true); return; }
-                    agregar(
-                      {
-                        id: anime.id,
-                        title: anime.titulo,
-                        img: anime.img,
-                        type: anime.tipo,
-                        total: anime.eps,
-                        year: anime.year,
-                        score: anime.score,
-                        status: anime.estado,
-                        genres: anime.generos,
-                        synopsis: anime.sinopsis,
-                      },
-                      "anime",
-                    );
+                    agregar(item, "anime");
                   }}
                   className="flex items-center gap-2 px-5 h-10 text-white rounded-xl text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98]"
                   style={{ background: "linear-gradient(135deg, #946ed9, #7c4dca)" }}
@@ -190,10 +190,7 @@ export default function AnimeHeroBanner({ anime, onVolver }: Props) {
                   Añadir a mi lista
                 </button>
               )}
-              <span className="hidden sm:flex items-center gap-1.5 text-xs text-white/60">
-                <Tv size={14} />
-                Próximamente
-              </span>
+              <CalificacionEstrellas medio="anime" item={item} onRequiereLogin={() => setAuthModalAbierto(true)} />
             </div>
           </div>
         </div>

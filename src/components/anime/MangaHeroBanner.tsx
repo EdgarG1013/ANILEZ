@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Star, BookOpen, ClipboardList, Trash2 } from "lucide-react";
-import type { MangaDetalle } from "../../api/catalogoService";
+import type { CatalogoItem, MangaDetalle } from "../../api/catalogoService";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
 import DeleteConfirmModal from "../compartido/DeleteConfirmModal";
 import AuthModal from "../compartido/AuthModal";
+import CalificacionEstrellas from "./CalificacionEstrellas";
 
 interface Props {
   manga: MangaDetalle;
@@ -19,9 +20,21 @@ export default function MangaHeroBanner({ manga, onVolver }: Props) {
   const guardado = enBiblioteca("manga", manga.id);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [authModalAbierto, setAuthModalAbierto] = useState(false);
+  const item: CatalogoItem = {
+    id: manga.id,
+    title: manga.titulo,
+    img: manga.img,
+    type: manga.tipo,
+    total: manga.capitulos,
+    year: manga.year,
+    score: manga.score,
+    status: manga.estado,
+    genres: manga.generos,
+    synopsis: manga.sinopsis,
+  };
 
   return (
-    <div className="relative" style={{ height: "480px" }}>
+    <div className="relative flex min-h-[480px]">
       <div className="absolute inset-0 overflow-hidden">
         <img
           src={manga.img}
@@ -56,7 +69,8 @@ export default function MangaHeroBanner({ manga, onVolver }: Props) {
       </div>
 
       {/* Contenido del hero */}
-      <div className="absolute inset-0 flex items-end z-10">
+      {/* Crece con el contenido (p. ej. títulos largos en móvil) sin taparse con "Volver" */}
+      <div className="relative z-10 flex flex-1 items-end pt-20">
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pb-12 flex gap-8 items-end">
           {/* Portada */}
           <div className="hidden md:block shrink-0">
@@ -165,21 +179,7 @@ export default function MangaHeroBanner({ manga, onVolver }: Props) {
                 <button
                   onClick={() => {
                     if (!autenticado) { setAuthModalAbierto(true); return; }
-                    agregar(
-                      {
-                        id: manga.id,
-                        title: manga.titulo,
-                        img: manga.img,
-                        type: manga.tipo,
-                        total: manga.capitulos,
-                        year: manga.year,
-                        score: manga.score,
-                        status: manga.estado,
-                        genres: manga.generos,
-                        synopsis: manga.sinopsis,
-                      },
-                      "manga",
-                    );
+                    agregar(item, "manga");
                   }}
                   className="flex items-center gap-2 px-5 h-10 text-white rounded-xl text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98]"
                   style={{ background: "linear-gradient(135deg, #946ed9, #7c4dca)" }}
@@ -188,6 +188,7 @@ export default function MangaHeroBanner({ manga, onVolver }: Props) {
                   Añadir a mi lista
                 </button>
               )}
+              <CalificacionEstrellas medio="manga" item={item} onRequiereLogin={() => setAuthModalAbierto(true)} />
             </div>
           </div>
         </div>

@@ -31,7 +31,7 @@ function aPayload(cambios: Partial<Entrada>): ActualizarListaPayload {
 export function useEntradas(inicial: Entrada[]) {
   const [entradas, setEntradas] = useState<Entrada[]>(inicial);
 
-  const agregar = useCallback(async (item: CatalogoItem, medio: Medio, estado?: Estado) => {
+  const agregar = useCallback(async (item: CatalogoItem, medio: Medio, estado?: Estado, puntuacion = 0) => {
     const porDefecto: Estado = estado ?? (medio === "anime" ? "por-ver" : "por-leer");
 
     const nueva: Entrada = {
@@ -45,7 +45,7 @@ export function useEntradas(inicial: Entrada[]) {
       progreso: 0,
       total: item.total,
       favorito: false,
-      puntuacion: 0,
+      puntuacion,
       notas: "",
       fechaInicio: "",
       fechaFin: "",
@@ -65,6 +65,7 @@ export function useEntradas(inicial: Entrada[]) {
         tenraiId: String(item.id),
         medio,
         estado: porDefecto,
+        ...(puntuacion > 0 && { puntuacion }),
         etiquetas: item.genres,
         datosCatalogo: item as unknown as Record<string, unknown>,
       });

@@ -98,8 +98,8 @@ export interface BibliotecaCtx {
   perfil: Perfil;
   clave: (medio: Medio, id: number) => string;
   enBiblioteca: (medio: Medio, id: number) => Entrada | undefined;
-  /** Agrega a la biblioteca; devuelve la entrada creada (con listaId) o null si falló */
-  agregar: (item: CatalogoItem, medio: Medio, estado?: Estado) => Promise<Entrada | null>;
+  /** Agrega a la biblioteca (opcionalmente ya calificado); devuelve la entrada creada (con listaId) o null si falló */
+  agregar: (item: CatalogoItem, medio: Medio, estado?: Estado, puntuacion?: number) => Promise<Entrada | null>;
   quitar: (medio: Medio, id: number) => Promise<void>;
   actualizar: (medio: Medio, id: number, cambios: Partial<Entrada>) => Promise<void>;
   reordenar: (medio: Medio, estado: Estado | "todos", clavesOrdenadas: string[]) => void;
