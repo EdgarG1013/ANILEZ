@@ -20,6 +20,6 @@ export const ESTADOS_MANGA: { valor: EstadoManga; etiqueta: string }[] = [
 
 export const PERFIL_INICIAL: Perfil = { nombre: "", avatar: "", correo: "" };
 
-export const PREFERENCIAS_INICIALES: Preferencias = { sfw: true };
+export const PREFERENCIAS_INICIALES: Preferencias = { sfw: true, notifNoticias: true, correoNoticias: "diario" };
 
 export const claveDe = (medio: string, id: number | string) => `${medio}:${id}`;

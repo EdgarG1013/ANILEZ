@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 
 interface DeleteConfirmModalProps {
@@ -10,6 +10,12 @@ interface DeleteConfirmModalProps {
   /** Tipo de elemento (para el texto de la confirmación) */
   itemLabel?: string;
   isDeleting?: boolean;
+  /** Reemplaza el texto por defecto ("Se eliminará X. Esta acción no se puede deshacer.") */
+  mensaje?: ReactNode;
+  /** Texto del botón de confirmar (por defecto "Eliminar") */
+  textoConfirmar?: string;
+  /** Título del modal (por defecto "¿Eliminar {itemLabel}?") */
+  titulo?: string;
 }
 
 // ─── Modal de confirmación para eliminar elementos ────────────────────────────
@@ -21,6 +27,9 @@ export default function DeleteConfirmModal({
   title,
   itemLabel = "elemento",
   isDeleting = false,
+  mensaje,
+  textoConfirmar = "Eliminar",
+  titulo,
 }: DeleteConfirmModalProps) {
   // Cerrar con Escape
   useEffect(() => {
@@ -48,11 +57,15 @@ export default function DeleteConfirmModal({
           <AlertTriangle className="w-6 h-6 text-[#ff9aa8]" />
         </div>
         <h2 className="text-xl text-[#f0eefa] text-center mb-2 font-semibold" style={{ fontFamily: "'Oxanium', sans-serif" }}>
-          ¿Eliminar {itemLabel}?
+          {titulo ?? `¿Eliminar ${itemLabel}?`}
         </h2>
         <p className="text-[#8b82a8] text-center mb-6 text-sm leading-relaxed">
-          Se eliminará <span className="text-[#f0eefa] font-medium">"{title}"</span>.
-          Esta acción no se puede deshacer.
+          {mensaje ?? (
+            <>
+              Se eliminará <span className="text-[#f0eefa] font-medium">"{title}"</span>.
+              Esta acción no se puede deshacer.
+            </>
+          )}
         </p>
 
         <div className="flex gap-3">
@@ -71,7 +84,7 @@ export default function DeleteConfirmModal({
             {isDeleting ? (
               <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
-              "Eliminar"
+              textoConfirmar
             )}
           </button>
         </div>

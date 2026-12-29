@@ -1,36 +1,33 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
-  Bell, LogOut, Menu, X, LayoutDashboard, Clapperboard, BookOpen,
-  ListVideo, ListChecks, FolderKanban, Settings,
+  LogOut, Menu, X, LayoutDashboard, Newspaper, Clapperboard, BookOpen,
+  ListVideo, ListChecks, ListPlus, SquarePen, FolderKanban, Settings,
 } from "lucide-react";
 import logo from "../../assets/logo.svg";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
+import CampanaNotificaciones from "../noticias/CampanaNotificaciones";
 
 // ─── Enlaces del menú lateral ────────────────────────────────────────────────
 
 const ENLACES = [
   { a: "/panel", etiqueta: "Inicio", Icono: LayoutDashboard, exacto: true },
+  { a: "/panel/noticias", etiqueta: "Noticias", Icono: Newspaper },
   { a: "/panel/catalogo-anime", etiqueta: "Catálogo de anime", Icono: Clapperboard },
   { a: "/panel/catalogo-manga", etiqueta: "Catálogo de manga", Icono: BookOpen },
   { a: "/panel/listas-anime", etiqueta: "Listas de anime", Icono: ListVideo },
   { a: "/panel/listas-manga", etiqueta: "Listas de manga", Icono: ListChecks },
+  { a: "/panel/listas-personalizadas", etiqueta: "Listas personalizadas", Icono: ListPlus },
+  { a: "/panel/mis-titulos", etiqueta: "Mis títulos", Icono: SquarePen },
   { a: "/panel/grupos", etiqueta: "Grupos", Icono: FolderKanban },
   { a: "/panel/configuracion", etiqueta: "Configuración", Icono: Settings },
 ] as const;
-
-const NOTIFICACIONES = [
-  "Nuevo episodio de Frieren disponible",
-  "3 mangas de tu lista actualizaron capítulo",
-  "Tu grupo «Clásicos» tiene 2 títulos sin ordenar",
-];
 
 // ─── Barra superior del panel ────────────────────────────────────────────────
 
 function PanelNavbar({ onToggleMenu }: { onToggleMenu: () => void }) {
   const { usuario, cerrarSesion } = useAuth();
-  const [abierto, setAbierto] = useState(false);
   const navigate = useNavigate();
 
   return (
@@ -49,32 +46,8 @@ function PanelNavbar({ onToggleMenu }: { onToggleMenu: () => void }) {
 
       <div className="flex-1" />
 
-      {/* Notificaciones */}
-      <div className="relative">
-        <button
-          onClick={() => setAbierto(o => !o)}
-          aria-label={`Notificaciones (${NOTIFICACIONES.length} sin leer)`}
-          aria-expanded={abierto}
-          className="relative w-10 h-10 flex items-center justify-center rounded-xl border border-[#2a2140] text-[#8b82a8] hover:text-[#f0eefa] hover:border-[#946ed9]/50 transition-colors"
-        >
-          <Bell className="w-4 h-4" />
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#946ed9] text-white text-[10px] font-semibold flex items-center justify-center">
-            {NOTIFICACIONES.length}
-          </span>
-        </button>
-        {abierto && (
-          <div className="absolute right-0 mt-2 w-72 bg-[#110f1a] border border-[#2a2140] rounded-2xl shadow-xl p-2">
-            <p className="px-3 py-2 text-xs uppercase tracking-wider text-[#8b82a8]">Alertas</p>
-            <ul className="space-y-1">
-              {NOTIFICACIONES.map(n => (
-                <li key={n} className="px-3 py-2 text-sm text-[#f0eefa] rounded-xl hover:bg-[#1c1928]">
-                  {n}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      {/* Notificaciones de noticias de la biblioteca */}
+      <CampanaNotificaciones />
 
       {/* Usuario */}
       <div className="flex items-center gap-2 pl-1 sm:pl-3 sm:border-l border-[#2a2140]">

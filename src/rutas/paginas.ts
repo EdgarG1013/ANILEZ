@@ -29,6 +29,12 @@ export const CatalogoAnimePage = lazy(() => import("../pages/panel/CatalogoAnime
 export const CatalogoMangaPage = lazy(() => import("../pages/panel/CatalogoMangaPage"));
 export const ListasAnimePage = lazy(() => import("../pages/panel/ListasAnimePage"));
 export const ListasMangaPage = lazy(() => import("../pages/panel/ListasMangaPage"));
+export const ListasPersonalizadasPage = lazy(() => import("../pages/panel/ListasPersonalizadasPage"));
+export const NoticiasPage = lazy(() => import("../pages/panel/NoticiasPage"));
+export const NoticiaDetallePage = lazy(() => import("../pages/panel/NoticiaDetallePage"));
+export const MisTitulosPage = lazy(() => import("../pages/panel/MisTitulosPage"));
+export const TituloPropioPage = lazy(() => import("../pages/panel/TituloPropioPage"));
+export const TituloPropioFormPage = lazy(() => import("../pages/panel/TituloPropioFormPage"));
 export const GruposPage = lazy(() => import("../pages/panel/GruposPage"));
 export const GrupoDetalladoPage = lazy(() => import("../pages/panel/GrupoDetallePage"));
 export const ConfiguracionPage = lazy(() => import("../pages/panel/ConfiguracionPage"));

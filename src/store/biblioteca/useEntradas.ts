@@ -55,6 +55,9 @@ export function useEntradas(inicial: Entrada[]) {
       urlRespaldo: null,
     };
 
+    const existente = entradas.find(esLaMisma(medio, item.id));
+    if (existente) return existente;
+
     setEntradas(prev => (prev.some(esLaMisma(medio, item.id)) ? prev : [...prev, nueva]));
 
     try {
@@ -65,16 +68,15 @@ export function useEntradas(inicial: Entrada[]) {
         etiquetas: item.genres,
         datosCatalogo: item as unknown as Record<string, unknown>,
       });
-      setEntradas(prev =>
-        prev.map(e => (esLaMisma(medio, item.id)(e)
-          ? { ...e, listaId: resultado.id, urlRespaldo: resultado.urlRespaldo }
-          : e)),
-      );
+      const guardada = { ...nueva, listaId: resultado.id, urlRespaldo: resultado.urlRespaldo };
+      setEntradas(prev => prev.map(e => (esLaMisma(medio, item.id)(e) ? guardada : e)));
+      return guardada;
     } catch (err) {
       console.error("Error agregando al backend:", err);
       setEntradas(prev => prev.filter(e => !esLaMisma(medio, item.id)(e)));
+      return null;
     }
-  }, []);
+  }, [entradas]);
 
   const quitar = useCallback(async (medio: Medio, id: number) => {
     const entrada = entradas.find(esLaMisma(medio, id));

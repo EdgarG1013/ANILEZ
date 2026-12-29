@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from "react";
-import { Upload, Download, User, KeyRound, FileJson, FileText, ShieldAlert, Camera, Mail, CheckCircle, AlertCircle, Lock, Trash2, X } from "lucide-react";
+import { Upload, Download, User, KeyRound, FileJson, FileText, ShieldAlert, Camera, Mail, CheckCircle, AlertCircle, Lock, Trash2, X, BellRing } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { useBiblioteca } from "../../store/biblioteca";
 import { useAuth } from "../../store/auth";
 import {
@@ -75,12 +76,33 @@ export default function ConfiguracionPage() {
   const [msgCambioCorreo, setMsgCambioCorreo] = useState<{ texto: string; tipo: "exito" | "error" } | null>(null);
   const [msgPreferencias, setMsgPreferencias] = useState<{ texto: string; tipo: "exito" | "error" } | null>(null);
   const [msgImportar, setMsgImportar] = useState<{ texto: string; tipo: "exito" | "error" } | null>(null);
+  const [msgNotificaciones, setMsgNotificaciones] = useState<{ texto: string; tipo: "exito" | "error" } | null>(null);
 
-  function mostrar(seccion: "perfil" | "avatar" | "cambioCorreo" | "preferencias" | "importar", texto: string, tipo: "exito" | "error" = "exito") {
-    const set = { perfil: setMsgPerfil, avatar: setMsgAvatar, cambioCorreo: setMsgCambioCorreo, preferencias: setMsgPreferencias, importar: setMsgImportar }[seccion];
+  function mostrar(seccion: "perfil" | "avatar" | "cambioCorreo" | "preferencias" | "importar" | "notificaciones", texto: string, tipo: "exito" | "error" = "exito") {
+    const set = { perfil: setMsgPerfil, avatar: setMsgAvatar, cambioCorreo: setMsgCambioCorreo, preferencias: setMsgPreferencias, importar: setMsgImportar, notificaciones: setMsgNotificaciones }[seccion];
     set({ texto, tipo });
     setTimeout(() => set(null), 5000);
   }
+
+  // ─── Notificaciones de noticias ───────────────────────────────────
+  // Se aplica al instante y se guarda en la API; si falla, vuelve al valor anterior
+  async function guardarNotificaciones(cambios: Partial<Pick<typeof preferencias, "notifNoticias" | "correoNoticias">>) {
+    const anterior = { notifNoticias: preferencias.notifNoticias, correoNoticias: preferencias.correoNoticias };
+    setPreferencias(cambios);
+    try {
+      await actualizarPreferencias(cambios);
+      mostrar("notificaciones", "Preferencias de notificaciones guardadas.");
+    } catch {
+      setPreferencias(anterior);
+      mostrar("notificaciones", "No se pudieron guardar las preferencias. Inténtalo de nuevo.", "error");
+    }
+  }
+
+  // Los enlaces "Ajustes de notificaciones" llegan con #notificaciones
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash]);
 
   // ─── Estado: cambio de correo ─────────────────────────────────────
   const [nuevoCorreo, setNuevoCorreo] = useState("");
@@ -440,7 +462,7 @@ export default function ConfiguracionPage() {
               const nuevoSfw = !e.target.checked;
               setPreferencias({ sfw: nuevoSfw });
               try {
-                await actualizarPreferencias(nuevoSfw);
+                await actualizarPreferencias({ sfw: nuevoSfw });
                 mostrar("preferencias", "Preferencias actualizadas.");
               } catch {
                 mostrar("preferencias", "Error al guardar las preferencias.", "error");
@@ -456,6 +478,72 @@ export default function ConfiguracionPage() {
           </span>
         </label>
         <MensajeSeccion msg={msgPreferencias} />
+      </section>
+
+      {/* ─── Notificaciones ──────────────────────────────────────── */}
+      <section id="notificaciones" className="bg-[#110f1a] border border-[#2a2140] rounded-2xl p-5 mb-5 scroll-mt-20">
+        <h2 className="text-base font-semibold mb-2 flex items-center gap-2" style={{ fontFamily: "'Oxanium', sans-serif" }}>
+          <BellRing className="w-4 h-4 text-[#946ed9]" /> Notificaciones de noticias
+        </h2>
+        <p className="text-sm text-[#8b82a8] mb-6">
+          Te avisamos cuando sale una noticia sobre un anime o manga de tu biblioteca. Revisamos las noticias nuevas cada hora.
+        </p>
+
+        <label className="flex items-start gap-3 cursor-pointer select-none mb-6">
+          <input
+            type="checkbox"
+            checked={preferencias.notifNoticias}
+            onChange={e => guardarNotificaciones({ notifNoticias: e.target.checked })}
+            className="mt-1 w-4 h-4 accent-[#946ed9]"
+          />
+          <span>
+            <span className="block text-sm font-medium text-[#f0eefa]">Avisos en ANILEZ</span>
+            <span className="block text-xs text-[#8b82a8] mt-0.5">
+              Aparecen en la campana de la barra superior.
+            </span>
+          </span>
+        </label>
+
+        <fieldset>
+          <legend className="text-sm font-medium text-[#f0eefa] mb-1">Resumen por correo</legend>
+          <p className="text-xs text-[#8b82a8] mb-3">Un solo correo con todas las noticias nuevas de tus títulos, solo si hubo alguna.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup">
+            {([
+              { valor: "diario", etiqueta: "Diario", detalle: "Una vez al día" },
+              { valor: "semanal", etiqueta: "Semanal", detalle: "Una vez a la semana" },
+              { valor: "nunca", etiqueta: "Nunca", detalle: "Sin correos" },
+            ] as const).map(o => {
+              const activa = preferencias.correoNoticias === o.valor;
+              return (
+                <label
+                  key={o.valor}
+                  className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border cursor-pointer transition-colors ${
+                    activa ? "border-[#946ed9] bg-[#946ed9]/10" : "border-[#2a2140] bg-[#16141e] hover:border-[#946ed9]/40"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="correo-noticias"
+                    value={o.valor}
+                    checked={activa}
+                    onChange={() => guardarNotificaciones({ correoNoticias: o.valor })}
+                    className="w-4 h-4 accent-[#946ed9]"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-[#f0eefa]">{o.etiqueta}</span>
+                    <span className="block text-xs text-[#8b82a8]">{o.detalle}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {preferencias.correoNoticias !== "nunca" && (
+            <p className="text-xs text-[#8b82a8] mt-3">
+              Lo enviamos a <span className="text-[#c4bbd8]">{perfil.correo}</span> desde info@anilez.site. Cada correo trae un enlace para darte de baja.
+            </p>
+          )}
+        </fieldset>
+        <MensajeSeccion msg={msgNotificaciones} />
       </section>
 
       {/* ─── Contraseña ──────────────────────────────────────────── */}
